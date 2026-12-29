@@ -1,0 +1,25 @@
+# Local PostgreSQL service for FrameTest AI development (Phase 2+)
+# Usage: docker compose up -d postgres
+# Never hardcode production credentials here. Override via `.env`.
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: frametest-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-frametest_ai}
+      POSTGRES_USER: ${POSTGRES_USER:-frametest}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme_local_dev}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - frametest_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-frametest} -d ${POSTGRES_DB:-frametest_ai}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  frametest_postgres_data:

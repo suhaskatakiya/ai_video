@@ -6,11 +6,11 @@ credentials are never hardcoded in migration scripts.
 
 from logging.config import fileConfig
 
-from alembic import context
 from sqlalchemy import engine_from_config, pool
 
+from alembic import context
 from app.core.config import get_settings
-from app.db.base import Base
+from app.db.models import Base
 
 config = context.config
 
@@ -20,7 +20,6 @@ if config.config_file_name is not None:
 settings = get_settings()
 config.set_main_option("sqlalchemy.url", settings.database_url)
 
-# Import module ORM models here in Phase 2 so Alembic autogenerate detects them.
 target_metadata = Base.metadata
 
 

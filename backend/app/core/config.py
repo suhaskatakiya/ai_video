@@ -1,0 +1,146 @@
+"""Centralized application configuration powered by pydantic-settings.
+
+All secrets and environment-specific values are loaded from environment
+variables or an untracked local `.env` file.
+"""
+
+from functools import lru_cache
+from typing import Literal
+
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Typed application settings validated at startup."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        case_sensitive=False,
+        extra="ignore",
+    )
+
+    # Application
+    app_name: str = "FrameTest AI API"
+    app_env: Literal["development", "staging", "production", "test"] = "development"
+    app_version: str = "0.2.0"
+    debug: bool = False
+    api_v1_prefix: str = "/api/v1"
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
+    log_format: Literal["text", "json"] = "text"
+
+    # Server
+    host: str = "127.0.0.1"
+    port: int = 8000
+
+    # CORS
+    cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
+
+    # Database (PostgreSQL — Phase 2)
+    database_url: str = (
+        "postgresql+psycopg://frametest:changeme_local_dev@localhost:5432/frametest_ai"
+    )
+    db_echo: bool = False
+    db_pool_size: int = Field(default=10, ge=1, le=100)
+    db_max_overflow: int = Field(default=20, ge=0, le=100)
+    db_pool_timeout: int = Field(default=30, ge=1, le=120)
+    db_pool_recycle: int = Field(default=1800, ge=60, le=7200)
+
+    # Auth / JWT (Phase 2)
+    jwt_secret_key: str = ""
+    jwt_algorithm: Literal["HS256", "HS384", "HS512"] = "HS256"
+    jwt_issuer: str = "frametest-ai"
+    access_token_expire_minutes: int = Field(default=15, ge=1, le=120)
+    refresh_token_expire_days: int = Field(default=14, ge=1, le=90)
+
+    # Cookies & CSRF (Phase 2)
+    auth_cookie_secure: bool = False
+    auth_cookie_samesite: Literal["lax", "strict", "none"] = "lax"
+    auth_cookie_domain: str = ""
+    access_cookie_name: str = "ft_access_token"
+    refresh_cookie_name: str = "ft_refresh_token"
+    csrf_cookie_name: str = "ft_csrf_token"
+    csrf_header_name: str = "X-CSRF-Token"
+
+    # Rate Limiting (Phase 2)
+    rate_limit_enabled: bool = True
+    auth_rate_limit_attempts: int = Field(default=10, ge=1, le=500)
+    auth_rate_limit_window_seconds: int = Field(default=60, ge=1, le=3600)
+
+    # Google Gemini AI (activated in Phase 4)
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-2.5-flash"
+
+    # S3-Compatible Object Storage (activated in Phase 3)
+    storage_provider: Literal["s3", "local_dev"] = "s3"
+    s3_endpoint_url: str = ""
+    s3_region: str = "us-east-1"
+    s3_bucket_name: str = "frametest-media-dev"
+    s3_access_key_id: str = ""
+    s3_secret_access_key: str = ""
+
+    # Video Engine (activated in Phase 6)
+    video_engine_url: str = "http://127.0.0.1:8090"
+    video_engine_callback_secret: str = ""
+    ffmpeg_path: str = "ffmpeg"
+
+    # Billing (activated in Phase 7)
+    stripe_secret_key: str = ""
+    stripe_webhook_secret: str = ""
+
+    @field_validator("api_v1_prefix")
+    @classmethod
+    def ensure_leading_slash(cls, value: str) -> str:
+        cleaned = value.rstrip("/")
+        return cleaned if cleaned.startswith("/") else f"/{cleaned}"
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        """Parse comma-separated CORS origins into a clean list."""
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def is_production(self) -> bool:
+        return self.app_env in {"staging", "production"}
+
+    @property
+    def effective_cookie_secure(self) -> bool:
+        return True if self.is_production else self.auth_cookie_secure
+
+    @property
+    def is_gemini_configured(self) -> bool:
+        return bool(self.gemini_api_key.strip())
+
+    @property
+    def is_s3_configured(self) -> bool:
+        return bool(
+            self.s3_bucket_name.strip()
+            and self.s3_access_key_id.strip()
+            and self.s3_secret_access_key.strip()
+        )
+
+    @property
+    def is_auth_secret_configured(self) -> bool:
+        return len(self.jwt_secret_key.strip()) >= 32
+
+    @property
+    def is_billing_configured(self) -> bool:
+        return bool(self.stripe_secret_key.strip())
+
+    def integration_status(self, *, database_status: str = "unknown") -> dict[str, str]:
+        """Honest readiness snapshot for external dependencies (never exposes secrets)."""
+        return {
+            "database": database_status,
+            "auth_jwt": "configured" if self.is_auth_secret_configured else "not_configured",
+            "gemini_ai": "configured" if self.is_gemini_configured else "not_configured",
+            "object_storage_s3": "configured" if self.is_s3_configured else "not_configured",
+            "video_engine": "planned_phase_6",
+            "billing_stripe": "configured" if self.is_billing_configured else "not_configured",
+        }
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Return cached singleton Settings instance."""
+    return Settings()

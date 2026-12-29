@@ -36,6 +36,8 @@ credentials.json
 *.sqlite
 *.sqlite3
 postgres_data/
+.pgdata/
+pgsql/
 
 # Media & Temporary Video Files
 tmp/

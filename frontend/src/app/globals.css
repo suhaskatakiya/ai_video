@@ -1,0 +1,80 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, sans-serif;
+    --font-display: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", "Inter Variable", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+    --background: 45 25% 97.5%;
+    --foreground: 220 9% 7.5%;
+    --card: 0 0% 100%;
+    --card-foreground: 220 9% 7.5%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 9% 7.5%;
+    --primary: 220 9% 7.5%;
+    --primary-foreground: 45 25% 98%;
+    --secondary: 40 16% 94%;
+    --secondary-foreground: 220 9% 12%;
+    --muted: 40 16% 94%;
+    --muted-foreground: 220 5% 44%;
+    --accent: 13 70% 50%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 72% 48%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 40 12% 88.5%;
+    --input: 40 12% 86%;
+    --ring: 13 70% 50%;
+    --radius: 0.75rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+}
+
+@layer utilities {
+  .bg-studio-grid {
+    background-image:
+      linear-gradient(to right, rgba(17, 18, 20, 0.04) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(17, 18, 20, 0.04) 1px, transparent 1px);
+    background-size: 36px 36px;
+  }
+
+  .viewfinder-corners {
+    position: relative;
+  }
+  .viewfinder-corners::before,
+  .viewfinder-corners::after {
+    content: "";
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    pointer-events: none;
+    border-color: rgba(17, 18, 20, 0.25);
+  }
+  .viewfinder-corners::before {
+    top: 10px;
+    left: 10px;
+    border-top: 1.5px solid;
+    border-left: 1.5px solid;
+  }
+  .viewfinder-corners::after {
+    bottom: 10px;
+    right: 10px;
+    border-bottom: 1.5px solid;
+    border-right: 1.5px solid;
+  }
+}

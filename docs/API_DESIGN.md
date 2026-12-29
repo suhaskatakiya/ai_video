@@ -1,0 +1,51 @@
+# FrameTest AI — API Design
+
+## 1. Conventions
+
+- **Base Path:** `/api/v1`
+- **Documentation:** `/api/v1/docs` (Swagger UI), `/api/v1/redoc` (ReDoc), `/api/v1/openapi.json`
+- **Tracing Headers:** `X-Request-ID`, `X-Process-Time-Ms`
+- **Authentication:** `HttpOnly` cookie (`ft_access_token`) + CSRF header (`X-CSRF-Token` matching `ft_csrf_token`), or `Authorization: Bearer <token>` for non-browser API clients.
+- **Error Envelope:** Consistent JSON envelope with sanitized validation errors (raw sensitive fields are never echoed back).
+
+---
+
+## 2. Active Phase 1 & Phase 2 Endpoints
+
+### System & Health
+| Method | Path | Auth | Purpose |
+| --- | --- | --- | --- |
+| `GET` | `/` | Public | Root API summary |
+| `GET` | `/api/v1/health` | Public | Live PostgreSQL `SELECT 1` probe + external integration readiness |
+| `GET` | `/api/v1/billing/plans` | Public | Starter & future Agency plan definitions |
+| `GET` | `/api/v1/{module}/status` | Public | Status for all 12 domain modules (`auth`, `users`, `workspaces` now `active`) |
+
+### Authentication (`/api/v1/auth`)
+| Method | Path | Auth / Protection | Purpose |
+| --- | --- | --- | --- |
+| `POST` | `/api/v1/auth/register` | Public + Rate Limited | Creates user (Argon2id), default workspace (`OWNER`), and sets auth/CSRF cookies |
+| `POST` | `/api/v1/auth/login` | Public + Rate Limited | Authenticates user with generic error message and sets auth/CSRF cookies |
+| `POST` | `/api/v1/auth/refresh` | Refresh Cookie/Body + CSRF + Rate Limited | Rotates refresh token; detects reuse and revokes token family |
+| `POST` | `/api/v1/auth/logout` | Cookie + CSRF | Revokes active token family and clears cookies |
+| `GET` | `/api/v1/auth/me` | Required | Returns authenticated user profile and workspace memberships |
+
+### Workspaces (`/api/v1/workspaces`)
+| Method | Path | Auth / RBAC | Purpose |
+| --- | --- | --- | --- |
+| `GET` | `/api/v1/workspaces` | Authenticated | Lists only workspaces where user is a member |
+| `POST` | `/api/v1/workspaces` | Authenticated + CSRF | Creates a new isolated workspace and assigns caller as `OWNER` |
+| `GET` | `/api/v1/workspaces/{workspace_id}` | Member (`OWNER`/`ADMIN`/`EDITOR`/`VIEWER`) | Returns workspace details (`404` for non-members) |
+| `PATCH` | `/api/v1/workspaces/{workspace_id}` | `OWNER` or `ADMIN` + CSRF | Updates workspace name/status (`403` for `EDITOR`/`VIEWER`, `404` for non-members) |
+| `GET` | `/api/v1/workspaces/{workspace_id}/members` | Member | Lists members and safe user summaries (no password hashes) |
+
+---
+
+## 3. Planned Domain Endpoints (Phases 3–7)
+
+| Phase | Domain Prefix | Key Operations |
+| --- | --- | --- |
+| Phase 3 | `/api/v1/brands`, `/products`, `/assets` | Brand guardrails, product CRUD, S3 presigned uploads |
+| Phase 4 | `/api/v1/ai` | Creative briefs, grounded Gemini hook/caption/CTA generation |
+| Phase 5 | `/api/v1/approvals` | 1 Starter / 5 Agency review queues, timestamped comments |
+| Phase 6 | `/api/v1/video-rendering`, `/exports` | Remotion/FFmpeg render jobs, 12/mo MP4 export ledger |
+| Phase 7 | `/api/v1/analytics`, `/billing` | Campaign comparisons, Stripe checkout & webhooks |

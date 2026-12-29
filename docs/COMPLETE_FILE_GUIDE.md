@@ -1,0 +1,126 @@
+# FrameTest AI — Complete File Guide
+
+This guide explains the responsibility of every directory and important file in Phase 1.
+
+## Root Files
+
+| Path | Responsibility |
+| --- | --- |
+| `.gitignore` | Blocks `node_modules`, `.venv`, `.env*` (except `.env.example`), media files, caches, and build artifacts. |
+| `.env.example` | Root reference environment template showing all expected configuration keys with blank secret placeholders. |
+| `README.md` | Project overview, commercial offer summary, quick-start instructions, and documentation index. |
+| `scripts/dev.ps1` | Convenience script launching FastAPI and Next.js in separate PowerShell windows. |
+| `scripts/verify.ps1` | Runs backend `pytest`, frontend `typecheck` + `build`, and checks for untracked `.env` files. |
+
+---
+
+## Backend (`backend/`)
+
+| Path | Responsibility |
+| --- | --- |
+| `.env.example` | Complete backend environment variable template. |
+| `requirements.txt` / `requirements-dev.txt` | Runtime and dev/test Python dependency manifests. |
+| `pyproject.toml` | Project metadata, `pytest` settings, and `ruff` lint rules. |
+| `alembic.ini` & `alembic/env.py` | Alembic migration config reading `DATABASE_URL` dynamically from `app.core.config`. |
+| `alembic/script.py.mako` | Migration file template for Phase 2+. |
+| `app/main.py` | FastAPI application factory, CORS middleware, request-ID tracing, exception handlers, and `/api/v1` router mounting. |
+| `app/core/config.py` | Typed `pydantic-settings` config and honest `integration_status()` reporter. |
+| `app/core/logging.py` | Structured text/JSON logging configuration aligned with Uvicorn loggers. |
+| `app/core/exceptions.py` | `AppException` hierarchy and centralized JSON error envelope handlers. |
+| `app/core/security.py` | Auth principal dataclass and token service protocol (wired in Phase 2). |
+| `app/core/storage.py` | Abstract `ObjectStorageProvider` and `S3ObjectStorageAdapter` stub (wired in Phase 3). |
+| `app/db/base.py` | SQLAlchemy `Base`, `UUIDPrimaryKeyMixin`, `TimestampMixin`, and `TenantScopedMixin`. |
+| `app/db/session.py` | Lazy SQLAlchemy engine & `get_db()` session dependency. |
+| `app/api/v1/router.py` | Aggregates health and all 12 domain module routers. |
+| `app/api/v1/endpoints/health.py` | `GET /api/v1/health` returning live service status and integration readiness flags. |
+| `app/modules/_common.py` | Shared `ModuleStatusResponse` schema for scaffolded modules. |
+| `app/modules/auth/` | Authentication routes/contracts (Phase 2). |
+| `app/modules/users/` | User profile and membership module (Phase 2). |
+| `app/modules/workspaces/` | Multi-tenant workspace boundaries (Phase 2). |
+| `app/modules/brands/` | Brand identity, tone-of-voice & claim guardrails (Phase 3). |
+| `app/modules/products/` | Product catalog & verified feature facts (Phase 3). |
+| `app/modules/assets/` | S3 media metadata & immutable source footage tracking (Phase 3). |
+| `app/modules/ai/` | Gemini API adapter interface (`CreativeAIProvider`, `GeminiCreativeAdapter`) (Phase 4). |
+| `app/modules/video_rendering/` | `RenderManifest` schema and Remotion orchestration contract (Phase 6). |
+| `app/modules/approvals/` | Approval queue workflow (1 Starter / 5 Agency) (Phase 5). |
+| `app/modules/exports/` | Captioned MP4 export ledger (12/month Starter) (Phase 6). |
+| `app/modules/analytics/` | Creative testing metrics contract (Phase 7). |
+| `app/modules/billing/` | Plan catalog (`GET /api/v1/billing/plans`) and Stripe billing seam (Phase 7). |
+| `tests/conftest.py` | Pytest `TestClient` fixture. |
+| `tests/test_health.py` | Verifies `/`, `/api/v1/health`, `/api/v1/docs`, and `/api/v1/openapi.json`. |
+| `tests/test_modules.py` | Verifies all 12 module status routes and commercial offer definitions. |
+| `tests/test_exceptions.py` | Verifies JSON error envelopes and honest failure of unconfigured adapters. |
+
+---
+
+## Frontend (`frontend/`)
+
+| Path | Responsibility |
+| --- | --- |
+| `.env.example` | Public frontend environment variable template (`NEXT_PUBLIC_*`). |
+| `package.json`, `tsconfig.json`, `next.config.ts`, `postcss.config.mjs`, `tailwind.config.ts`, `components.json` | Next.js 15, TypeScript, Tailwind CSS 3.4, and shadcn/ui configuration. |
+| `src/app/globals.css` | Design tokens (warm alabaster canvas, carbon ink, signal vermilion), grid background, viewfinder corner utility. |
+| `src/app/layout.tsx` | Root layout importing bundled `@fontsource-variable` fonts (`Inter`, `Plus Jakarta Sans`, `JetBrains Mono`) for deterministic offline/CI builds. |
+| `src/app/page.tsx` | Public landing page with composition stripboard diagram, authenticity promise, and Starter vs. Agency plan overview. |
+| `src/app/(auth)/layout.tsx` | Split-panel studio auth layout. |
+| `src/app/(auth)/login/page.tsx` | Login screen (honest Phase 2 notice; disabled submit). |
+| `src/app/(auth)/register/page.tsx` | Registration screen (honest Phase 2 notice; disabled submit). |
+| `src/app/(workspace)/layout.tsx` | Authenticated workspace shell wrapper. |
+| `src/app/(workspace)/dashboard/page.tsx` | Plan allowance cards (`0/12`, `0/3`, `0/1`) and live `/api/v1/health` integration table. |
+| `src/app/(workspace)/products/page.tsx` | Products empty state & catalog table schema preview. |
+| `src/app/(workspace)/projects/page.tsx` | Creative projects empty state & monthly brief allowance. |
+| `src/app/(workspace)/library/page.tsx` | Video library empty state & aspect-ratio format badges. |
+| `src/app/(workspace)/approvals/page.tsx` | Approval queues preview (1 Starter / 5 Agency) & empty state. |
+| `src/app/(workspace)/analytics/page.tsx` | Analytics empty state with unpopulated metric slots. |
+| `src/app/(workspace)/settings/page.tsx` | Read-only workspace profile, secrets policy, and commercial offer summary. |
+| `src/components/ui/*` | Reusable shadcn/ui primitives (`button`, `card`, `badge`, `input`, `label`, `separator`, `table`, `progress`). |
+| `src/components/brand/LogoMark.tsx` | FrameTest AI geometric viewfinder brand mark. |
+| `src/components/layout/AppShell.tsx` | Responsive desktop sidebar, mobile drawer, and sticky top bar. |
+| `src/components/layout/ApiStatusBadge.tsx` | Live fetch badge showing `API Connected`, `Checking API`, or `API Offline`. |
+| `src/components/layout/EmptyState.tsx` | Consistent honest empty state card with phase badge. |
+| `src/components/layout/PageHeader.tsx` | Consistent editorial page header component. |
+| `src/lib/api.ts` | Typed API URL helper, health fetch client, and shared commercial offer constants. |
+| `src/lib/navigation.ts` | Sidebar navigation items and phase tags. |
+| `src/lib/utils.ts` | Tailwind `cn()` class merge utility. |
+
+---
+
+## Video Engine (`video-engine/`)
+
+| Path | Responsibility |
+| --- | --- |
+| `.env.example` | Worker environment template for S3, FFmpeg, and callback secrets. |
+| `package.json`, `tsconfig.json` | Isolated TypeScript workspace for rendering contracts. |
+| `remotion.config.ts` | Documented H.264 / `yuv420p` / CRF 20 encoder blueprint. |
+| `src/types/manifest.ts` | Zod schemas defining `RenderManifest`, `OpeningHookSpec`, `CaptionCue`, `CtaOverlaySpec`, and `AspectRatio`. |
+| `src/utils/aspectRatios.ts` | Resolution and safe-area presets for `9:16`, `4:5`, `1:1`, and `16:9` plus `msToFrames()`. |
+| `src/compositions/ProductAdVariation.tsx` | Pure timeline frame calculation blueprint (no fake rendering). |
+| `src/components/README.ts` | Documents the 4 planned Remotion layers for Phase 6. |
+| `src/index.ts` | Barrel export for shared video-engine contracts. |
+
+---
+
+## Documentation (`docs/`)
+
+- `PROJECT_ARCHITECTURE.md`
+- `COMPLETE_FILE_GUIDE.md`
+- `DEVELOPMENT_ROADMAP.md`
+- `DATABASE_DESIGN.md`
+- `VIDEO_ENGINE_ARCHITECTURE.md`
+- `API_DESIGN.md`
+- `AUTHENTICATION_AND_SECURITY.md` *(added in Phase 2)*
+
+## Phase 2 Additions
+
+- `docker-compose.yml` — Local PostgreSQL 17 development container specification.
+- `backend/app/core/security.py` — Argon2id hashing, password strength rules, JWT creation/verification, opaque token SHA-256 hashing, and CSRF tokens.
+- `backend/app/core/csrf.py` — Double-submit CSRF enforcement for cookie-authenticated mutations.
+- `backend/app/core/rate_limit.py` — Sliding-window rate limiter protecting auth endpoints.
+- `backend/app/core/dependencies.py` — `get_current_user`, `get_current_workspace`, and `require_workspace_role`.
+- `backend/app/db/models.py` — Central SQLAlchemy ORM registry for Alembic autogenerate.
+- `backend/alembic/versions/20261229_0001_phase2_auth_workspaces.py` — Initial PostgreSQL migration (`users`, `workspaces`, `workspace_members`, `refresh_tokens`).
+- `backend/tests/test_auth_integration.py` — Real PostgreSQL auth, rotation, reuse detection, CSRF, and rate-limit tests.
+- `backend/tests/test_workspaces_integration.py` — Real PostgreSQL RBAC and cross-workspace isolation tests.
+- `backend/tests/test_migrations.py` — Alembic `downgrade base` → `upgrade head` verification.
+- `frontend/src/lib/auth.ts` — Typed cookie-based auth & workspace API client plus client password validation.
+- `frontend/src/components/auth/AuthProvider.tsx` — Protected-route guard, active workspace switcher, and logout state.
