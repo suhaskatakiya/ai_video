@@ -298,8 +298,8 @@ export default function SettingsPage() {
                   review permissions.
                 </p>
               </div>
-              <Button variant="outline" className="w-full" disabled>
-                Billing portal (Phase 7)
+              <Button variant="outline" className="w-full" asChild>
+                <a href="/brands">Manage workspace brands</a>
               </Button>
             </CardContent>
           </Card>

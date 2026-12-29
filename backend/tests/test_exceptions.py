@@ -53,7 +53,7 @@ async def test_unconfigured_adapters_fail_honestly() -> None:
         assert exc.details["service"] == "gemini_ai"
 
     try:
-        await storage.create_presigned_download_url(object_key="demo.mp4")
+        storage.create_presigned_download_url(object_key="demo.mp4")
         raise AssertionError("Expected ExternalServiceUnavailableError for S3 adapter")
     except ExternalServiceUnavailableError as exc:
         assert exc.details["service"] == "object_storage_s3"

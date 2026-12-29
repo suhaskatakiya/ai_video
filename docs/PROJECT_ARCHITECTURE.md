@@ -59,7 +59,7 @@ Each subsystem (`frontend`, `backend`, `video-engine`) maintains its own depende
 
 ## 4. Architectural Style
 
-- **Backend:** Modular monolith organized under `backend/app/modules/<domain>/` with explicit boundaries (`router.py`, `schemas.py`, `models.py`, `service.py`). In Phase 2, `auth`, `users`, and `workspaces` are live on **PostgreSQL 17** with Argon2id hashing, short-lived JWT access tokens, rotating refresh token families, double-submit CSRF protection, and rate limiting.
+- **Backend:** Modular monolith organized under `backend/app/modules/<domain>/` with explicit boundaries (`router.py`, `schemas.py`, `models.py`, `service.py`). Phases 2 and 3 activate `auth`, `users`, `workspaces`, `brands`, `products`, and `assets` on **PostgreSQL 17** with Argon2id hashing, rotating refresh tokens, CSRF protection, rate limiting, RBAC, and `boto3` S3-compatible direct presigned uploads.
 - **Multi-Tenancy:** Every tenant-owned entity enforces `workspace_id` ownership and membership checks via `get_current_workspace` and `require_workspace_role` (`OWNER`, `ADMIN`, `EDITOR`, `VIEWER`). Non-members receive `404` to prevent cross-tenant IDOR enumeration.
 - **External Service Abstractions:**
   - `ObjectStorageProvider` (`app/core/storage.py`) abstracts S3-compatible providers (AWS S3, Cloudflare R2, MinIO).

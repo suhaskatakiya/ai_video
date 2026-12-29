@@ -25,7 +25,15 @@ def test_alembic_upgrade_downgrade_upgrade_cycle() -> None:
     reset_db_caches()
     inspector = inspect(get_engine())
     tables = set(inspector.get_table_names())
-    assert {"users", "workspaces", "workspace_members", "refresh_tokens"}.issubset(tables)
+    assert {
+        "users",
+        "workspaces",
+        "workspace_members",
+        "refresh_tokens",
+        "brands",
+        "products",
+        "media_assets",
+    }.issubset(tables)
 
     # Verify key unique constraints / indexes exist on PostgreSQL
     user_indexes = {idx["name"] for idx in inspector.get_indexes("users")}

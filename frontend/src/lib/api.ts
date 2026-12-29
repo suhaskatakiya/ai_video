@@ -124,6 +124,7 @@ async function tryRefreshSession(): Promise<boolean> {
 
 interface ApiFetchOptions extends RequestInit {
   skipAuthRefresh?: boolean;
+  workspaceId?: string;
 }
 
 /**
@@ -131,9 +132,13 @@ interface ApiFetchOptions extends RequestInit {
  * Never reads or stores authentication tokens in localStorage.
  */
 export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): Promise<T> {
-  const { skipAuthRefresh = false, headers: rawHeaders, ...rest } = options;
+  const { skipAuthRefresh = false, workspaceId, headers: rawHeaders, ...rest } = options;
   const method = (rest.method || "GET").toUpperCase();
   const headers = new Headers(rawHeaders);
+
+  if (workspaceId && !headers.has("X-Workspace-ID")) {
+    headers.set("X-Workspace-ID", workspaceId);
+  }
 
   if (rest.body && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");

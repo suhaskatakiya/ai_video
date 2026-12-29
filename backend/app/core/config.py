@@ -72,13 +72,18 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     gemini_model: str = "gemini-2.5-flash"
 
-    # S3-Compatible Object Storage (activated in Phase 3)
+    # S3-Compatible Object Storage (Phase 3)
     storage_provider: Literal["s3", "local_dev"] = "s3"
     s3_endpoint_url: str = ""
     s3_region: str = "us-east-1"
     s3_bucket_name: str = "frametest-media-dev"
     s3_access_key_id: str = ""
     s3_secret_access_key: str = ""
+    s3_presigned_upload_expires_seconds: int = Field(default=900, ge=60, le=3600)
+    s3_presigned_download_expires_seconds: int = Field(default=900, ge=60, le=3600)
+    s3_force_path_style: bool = False
+    max_video_upload_bytes: int = Field(default=250 * 1024 * 1024, ge=1024)
+    max_image_upload_bytes: int = Field(default=15 * 1024 * 1024, ge=1024)
 
     # Video Engine (activated in Phase 6)
     video_engine_url: str = "http://127.0.0.1:8090"

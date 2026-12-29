@@ -5,6 +5,7 @@ import {
   FolderKanban,
   LayoutDashboard,
   Package,
+  Palette,
   Settings,
   type LucideIcon,
 } from "lucide-react";
@@ -18,9 +19,10 @@ export interface NavItem {
 
 export const APP_NAV_ITEMS: NavItem[] = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { label: "Products", href: "/products", icon: Package, phase: "Phase 3" },
+  { label: "Brands", href: "/brands", icon: Palette },
+  { label: "Products", href: "/products", icon: Package },
+  { label: "Video Library", href: "/library", icon: Film },
   { label: "Creative Projects", href: "/projects", icon: FolderKanban, phase: "Phase 4" },
-  { label: "Video Library", href: "/library", icon: Film, phase: "Phase 3" },
   { label: "Approvals", href: "/approvals", icon: CheckSquare, phase: "Phase 5" },
   { label: "Analytics", href: "/analytics", icon: BarChart3, phase: "Phase 7" },
 ];

@@ -33,7 +33,7 @@ async def health_check() -> HealthResponse:
         service=settings.app_name,
         version=settings.app_version,
         environment=settings.app_env,
-        phase="Phase 2 — Database, Auth & Multi-Tenancy",
+        phase="Phase 3 — Brands, Products & Media Storage",
         timestamp=datetime.now(UTC).isoformat(),
         database_detail=db_detail,
         integrations=settings.integration_status(database_status=db_status),

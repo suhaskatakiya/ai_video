@@ -1,5 +1,6 @@
-"""Shared pytest fixtures targeting an isolated real PostgreSQL test database."""
+"""Shared pytest fixtures targeting real PostgreSQL + deterministic in-memory S3 mock."""
 
+import hashlib
 import os
 import secrets
 from collections.abc import Generator
@@ -11,14 +12,79 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.rate_limit import auth_rate_limiter
+from app.core.storage import (
+    ObjectStorageProvider,
+    PresignedUploadTarget,
+    StoredObjectInfo,
+    get_storage_provider,
+)
 from app.db.session import get_engine, get_session_factory, reset_db_caches
 from app.main import create_application
 
-# Generate an ephemeral signing key per test run (never hardcoded).
 TEST_JWT_SECRET = secrets.token_urlsafe(48)
 DEFAULT_TEST_DB_URL = (
     "postgresql+psycopg://frametest:frametest_dev@127.0.0.1:5433/frametest_ai_test"
 )
+
+
+class InMemoryStorageAdapter(ObjectStorageProvider):
+    """Deterministic in-memory S3 stand-in used strictly for automated tests."""
+
+    def __init__(self) -> None:
+        self.objects: dict[str, tuple[bytes, str]] = {}
+
+    def put_fake_object(self, object_key: str, data: bytes, content_type: str) -> None:
+        self.objects[object_key] = (data, content_type)
+
+    def is_configured(self) -> bool:
+        return True
+
+    def create_presigned_upload(
+        self,
+        *,
+        object_key: str,
+        content_type: str,
+        expires_in_seconds: int = 900,
+    ) -> PresignedUploadTarget:
+        return PresignedUploadTarget(
+            object_key=object_key,
+            upload_url=f"https://mock-s3.local/upload/{object_key}?exp={expires_in_seconds}",
+            method="PUT",
+            expires_in_seconds=expires_in_seconds,
+            content_type=content_type,
+            headers={"Content-Type": content_type},
+        )
+
+    def create_presigned_download_url(
+        self,
+        *,
+        object_key: str,
+        expires_in_seconds: int = 900,
+    ) -> str:
+        return f"https://mock-s3.local/download/{object_key}?exp={expires_in_seconds}"
+
+    def head_object(self, *, object_key: str) -> StoredObjectInfo | None:
+        item = self.objects.get(object_key)
+        if item is None:
+            return None
+        data, content_type = item
+        return StoredObjectInfo(
+            object_key=object_key,
+            content_length=len(data),
+            content_type=content_type,
+            etag=hashlib.md5(data).hexdigest(),
+        )
+
+    def read_object_prefix(self, *, object_key: str, num_bytes: int = 64) -> bytes:
+        data, _ = self.objects[object_key]
+        return data[:num_bytes]
+
+    def compute_object_sha256(self, *, object_key: str) -> str:
+        data, _ = self.objects[object_key]
+        return hashlib.sha256(data).hexdigest()
+
+    def delete_object(self, *, object_key: str) -> None:
+        self.objects.pop(object_key, None)
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -44,6 +110,11 @@ def reset_rate_limiter() -> Generator[None, None, None]:
 
 
 @pytest.fixture()
+def mock_storage() -> InMemoryStorageAdapter:
+    return InMemoryStorageAdapter()
+
+
+@pytest.fixture()
 def db_session() -> Generator[Session, None, None]:
     """Yield a real PostgreSQL session with clean tables per test."""
     engine = get_engine()
@@ -56,18 +127,25 @@ def db_session() -> Generator[Session, None, None]:
         with engine.begin() as conn:
             conn.execute(
                 text(
-                    "TRUNCATE TABLE refresh_tokens, workspace_members, workspaces, users "
-                    "RESTART IDENTITY CASCADE"
+                    "TRUNCATE TABLE media_assets, products, brands, refresh_tokens, "
+                    "workspace_members, workspaces, users RESTART IDENTITY CASCADE"
                 )
             )
 
 
 @pytest.fixture()
-def client() -> TestClient:
+def client(mock_storage: InMemoryStorageAdapter) -> TestClient:
     app = create_application()
+    app.dependency_overrides[get_storage_provider] = lambda: mock_storage
     return TestClient(app)
 
 
 def csrf_headers(client: TestClient, cookie_name: str = "ft_csrf_token") -> dict[str, str]:
     token = client.cookies.get(cookie_name)
     return {"X-CSRF-Token": token} if token else {}
+
+
+def workspace_headers(client: TestClient, workspace_id: str) -> dict[str, str]:
+    headers = csrf_headers(client)
+    headers["X-Workspace-ID"] = workspace_id
+    return headers

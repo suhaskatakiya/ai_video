@@ -109,6 +109,20 @@ This guide explains the responsibility of every directory and important file in 
 - `VIDEO_ENGINE_ARCHITECTURE.md`
 - `API_DESIGN.md`
 - `AUTHENTICATION_AND_SECURITY.md` *(added in Phase 2)*
+- `BRAND_MANAGEMENT.md` *(added in Phase 3)*
+- `PRODUCT_CATALOG.md` *(added in Phase 3)*
+- `MEDIA_STORAGE_AND_UPLOADS.md` *(added in Phase 3)*
+
+## Phase 3 Additions
+
+- `backend/app/core/validation.py` — URL, hex color, currency, SHA-256, slug, secure object-key, and magic-byte validators.
+- `backend/alembic/versions/20261229_0002_phase3_brands_products_media.py` — Additive PostgreSQL migration for `brands`, `products`, and `media_assets`.
+- `backend/app/modules/{brands,products,assets}/*` — Live CRUD, plan limits, claim guardrails, and presigned S3 upload verification.
+- `backend/tests/test_brands_products_integration.py` — Real PostgreSQL brand/product/isolation tests.
+- `backend/tests/test_media_storage_integration.py` — Upload initiation, magic-byte, SHA-256, preview, deletion, and isolation tests with `InMemoryStorageAdapter`.
+- `frontend/src/lib/{brands,products,assets}.ts` — Typed API clients, Web Crypto SHA-256 hashing, and direct-to-S3 XHR uploader.
+- `frontend/src/components/brands/BrandForm.tsx` — Reusable accessible brand create/edit form.
+- `frontend/src/app/(workspace)/brands/{page,new/page,[brand_id]/page}.tsx` — Brand management pages.
 
 ## Phase 2 Additions
 

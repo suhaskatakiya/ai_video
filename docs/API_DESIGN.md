@@ -38,9 +38,22 @@
 | `PATCH` | `/api/v1/workspaces/{workspace_id}` | `OWNER` or `ADMIN` + CSRF | Updates workspace name/status (`403` for `EDITOR`/`VIEWER`, `404` for non-members) |
 | `GET` | `/api/v1/workspaces/{workspace_id}/members` | Member | Lists members and safe user summaries (no password hashes) |
 
+### Brands, Products & Media Assets (Phase 3 Active)
+| Method | Path | Auth / RBAC | Purpose |
+| --- | --- | --- | --- |
+| `POST` / `GET` | `/api/v1/brands` | `OWNER`/`ADMIN` write · Member read | Create brand (Starter limit 1) / list brands + allowance |
+| `GET` / `PATCH` / `DELETE` | `/api/v1/brands/{brand_id}` | Member read · `OWNER`/`ADMIN` write/delete | Brand profile, logo link, safe delete (`409` if deps exist) |
+| `POST` / `GET` | `/api/v1/products` | `OWNER`/`ADMIN`/`EDITOR` write · Member read | Create product / filter by `brand_id`, `status`, `search` |
+| `GET` / `PATCH` / `DELETE` | `/api/v1/products/{product_id}` | Member read · `EDITOR+` write · `ADMIN+` delete | Product details, claim conflict validation, safe delete |
+| `POST` | `/api/v1/assets/upload-init` | `OWNER`/`ADMIN`/`EDITOR` | Validate rights/MIME/size, issue presigned PUT URL |
+| `POST` | `/api/v1/assets/{asset_id}/complete` | `OWNER`/`ADMIN`/`EDITOR` | Verify existence, size, magic bytes, streaming SHA-256 |
+| `GET` | `/api/v1/assets` | Member | List/filter media library with presigned preview URLs |
+| `GET` | `/api/v1/assets/{asset_id}/download-url` | Member | Fresh short-lived presigned GET URL |
+| `DELETE` | `/api/v1/assets/{asset_id}` | `OWNER`/`ADMIN` | Safe delete (unlinks logo ref + removes S3 object) |
+
 ---
 
-## 3. Planned Domain Endpoints (Phases 3–7)
+## 3. Planned Domain Endpoints (Phases 4–7)
 
 | Phase | Domain Prefix | Key Operations |
 | --- | --- | --- |

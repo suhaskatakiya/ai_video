@@ -1,6 +1,6 @@
 # FrameTest AI — Database Design
 
-> **Phase 2 Status:** Identity and multi-tenant schema (`users`, `workspaces`, `workspace_members`, `refresh_tokens`) is implemented in SQLAlchemy 2.0 and migrated via Alembic (`20261229_0001`). Remaining domain tables are planned for Phases 3–7.
+> **Phase 3 Status:** Identity/tenancy (`users`, `workspaces`, `workspace_members`, `refresh_tokens` — migration `20261229_0001`) AND Brand/Product/Media (`brands`, `products`, `media_assets` — migration `20261229_0002`) are implemented in SQLAlchemy 2.0 and verified on PostgreSQL 17.4. Remaining tables are planned for Phases 4–7.
 
 ## 1. Multi-Tenancy Strategy
 
