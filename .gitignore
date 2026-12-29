@@ -1,0 +1,72 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Build & Framework Outputs
+frontend/.next/
+frontend/out/
+frontend/dist/
+video-engine/out/
+video-engine/build/
+video-engine/dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment Variables & Secrets (NEVER commit real secrets)
+.env
+.env.*
+!.env.example
+!**/.env.example
+*.pem
+*.key
+*.crt
+*.p12
+secrets/
+credentials.json
+
+# Databases & Local Data
+*.db
+*.sqlite
+*.sqlite3
+postgres_data/
+
+# Media & Temporary Video Files
+tmp/
+temp/
+*.mp4
+*.mov
+*.webm
+*.mkv
+*.wav
+*.mp3
+!frontend/public/**/*.svg
+!frontend/public/**/*.png
+
+# Testing & Coverage
+.pytest_cache/
+.coverage
+htmlcov/
+coverage/
+.ruff_cache/
+.mypy_cache/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
