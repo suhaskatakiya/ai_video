@@ -51,9 +51,20 @@
 | `GET` | `/api/v1/assets/{asset_id}/download-url` | Member | Fresh short-lived presigned GET URL |
 | `DELETE` | `/api/v1/assets/{asset_id}` | `OWNER`/`ADMIN` | Safe delete (unlinks logo ref + removes S3 object) |
 
+### AI Creative Generation (Phase 4 Active)
+| Method | Path | Auth / RBAC | Purpose |
+| --- | --- | --- | --- |
+| `GET` | `/api/v1/ai/status` | Public | Reports active status & whether `GEMINI_API_KEY` is configured |
+| `GET` | `/api/v1/ai/quota` | Member | Current calendar-month brief usage vs. plan limit |
+| `POST` / `GET` | `/api/v1/ai/briefs` | `EDITOR+` write · Member read | Create brief (row-locked 3/mo Starter limit) / list & filter |
+| `GET` / `PATCH` / `DELETE` | `/api/v1/ai/briefs/{brief_id}` | Member read · `EDITOR+` write · `ADMIN+` delete | Brief details, updates, cascade delete |
+| `POST` | `/api/v1/ai/briefs/{brief_id}/generate` | `OWNER`/`ADMIN`/`EDITOR` | Generate or regenerate 3 grounded, claim-validated variations |
+| `GET` | `/api/v1/ai/briefs/{brief_id}/runs` | Member | Full generation audit trail & injection flags |
+| `GET` | `/api/v1/ai/briefs/{brief_id}/variations` | Member | Active variations (`?include_history=true` for prior runs) |
+
 ---
 
-## 3. Planned Domain Endpoints (Phases 4–7)
+## 3. Planned Domain Endpoints (Phases 5–7)
 
 | Phase | Domain Prefix | Key Operations |
 | --- | --- | --- |

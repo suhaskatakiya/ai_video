@@ -68,9 +68,14 @@ class Settings(BaseSettings):
     auth_rate_limit_attempts: int = Field(default=10, ge=1, le=500)
     auth_rate_limit_window_seconds: int = Field(default=60, ge=1, le=3600)
 
-    # Google Gemini AI (activated in Phase 4)
+    # Google Gemini AI (Phase 4)
     gemini_api_key: str = ""
     gemini_model: str = "gemini-2.5-flash"
+    gemini_api_base_url: str = "https://generativelanguage.googleapis.com/v1beta"
+    gemini_timeout_seconds: float = Field(default=30.0, ge=5.0, le=120.0)
+    gemini_max_retries: int = Field(default=2, ge=0, le=5)
+    gemini_retry_backoff_seconds: float = Field(default=0.75, ge=0.05, le=10.0)
+    gemini_temperature: float = Field(default=0.4, ge=0.0, le=1.0)
 
     # S3-Compatible Object Storage (Phase 3)
     storage_provider: Literal["s3", "local_dev"] = "s3"

@@ -33,6 +33,9 @@ def test_alembic_upgrade_downgrade_upgrade_cycle() -> None:
         "brands",
         "products",
         "media_assets",
+        "creative_briefs",
+        "ai_generation_runs",
+        "ad_variations",
     }.issubset(tables)
 
     # Verify key unique constraints / indexes exist on PostgreSQL

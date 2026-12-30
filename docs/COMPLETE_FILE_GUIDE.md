@@ -112,6 +112,15 @@ This guide explains the responsibility of every directory and important file in 
 - `BRAND_MANAGEMENT.md` *(added in Phase 3)*
 - `PRODUCT_CATALOG.md` *(added in Phase 3)*
 - `MEDIA_STORAGE_AND_UPLOADS.md` *(added in Phase 3)*
+- `AI_GENERATION_AND_CLAIM_VALIDATION.md` *(added in Phase 4)*
+
+## Phase 4 Additions
+
+- `backend/alembic/versions/20261230_0003_phase4_ai_creative.py` — Additive PostgreSQL migration for `creative_briefs`, `ai_generation_runs`, and `ad_variations`.
+- `backend/app/modules/ai/{models,schemas,prompting,claim_validator,provider,service,router}.py` — Gemini REST adapter, prompt-injection scanner, deterministic claim validator, row-locked Starter 3/month quota, brief CRUD, and generation audit trail.
+- `backend/tests/test_ai_creative_integration.py` — Full PostgreSQL integration tests covering brief CRUD, concurrency safety (5 threads vs. Starter 3-brief cap), insufficient evidence pre-check, claim blocking, prompt injection, RBAC/IDOR, and `httpx.MockTransport` Gemini adapter retries/errors.
+- `frontend/src/lib/ai.ts` — Typed creative brief, quota, run, and variation API client.
+- `frontend/src/app/(workspace)/projects/page.tsx` — Connected Creative Projects workspace with brief form, quota bar, 3 variation cards, validation warnings, and generation history audit timeline.
 
 ## Phase 3 Additions
 

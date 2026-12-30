@@ -1,6 +1,7 @@
 """Central ORM model registry imported by Alembic so autogenerate discovers every table."""
 
 from app.db.base import Base
+from app.modules.ai.models import AdVariation, AIGenerationRun, CreativeBrief
 from app.modules.assets.models import MediaAsset
 from app.modules.auth.models import RefreshToken
 from app.modules.brands.models import Brand
@@ -17,4 +18,7 @@ __all__ = [
     "Brand",
     "Product",
     "MediaAsset",
+    "CreativeBrief",
+    "AIGenerationRun",
+    "AdVariation",
 ]
