@@ -1,6 +1,6 @@
 # FrameTest AI — Database Design
 
-> **Phase 4 Status:** Identity/tenancy (`20261229_0001`), Brand/Product/Media (`20261229_0002`), AND AI Creative (`creative_briefs`, `ai_generation_runs`, `ad_variations` — `20261230_0003`) are implemented in SQLAlchemy 2.0 and verified on PostgreSQL 17.4. Remaining tables are planned for Phases 5–7.
+> **Phase 5 Status:** Migrations `20261229_0001` (auth/workspaces), `20261229_0002` (brands/products/media), `20261230_0003` (creative briefs/runs/variations), AND `20261230_0004` (`approval_queues`, `approval_items`, `review_comments`, `approval_history_events`) are implemented in SQLAlchemy 2.0 and verified on PostgreSQL 17.4. Remaining tables are planned for Phases 6–7.
 
 ## 1. Multi-Tenancy Strategy
 

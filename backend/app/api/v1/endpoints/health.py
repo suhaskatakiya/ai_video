@@ -33,7 +33,7 @@ async def health_check() -> HealthResponse:
         service=settings.app_name,
         version=settings.app_version,
         environment=settings.app_env,
-        phase="Phase 4 — Gemini AI Creative Pipeline",
+        phase="Phase 5 — Review & Approval Queues",
         timestamp=datetime.now(UTC).isoformat(),
         database_detail=db_detail,
         integrations=settings.integration_status(database_status=db_status),

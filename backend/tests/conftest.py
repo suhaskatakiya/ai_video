@@ -127,7 +127,8 @@ def db_session() -> Generator[Session, None, None]:
         with engine.begin() as conn:
             conn.execute(
                 text(
-                    "TRUNCATE TABLE ad_variations, ai_generation_runs, creative_briefs, "
+                    "TRUNCATE TABLE approval_history_events, review_comments, approval_items, "
+                    "approval_queues, ad_variations, ai_generation_runs, creative_briefs, "
                     "media_assets, products, brands, refresh_tokens, "
                     "workspace_members, workspaces, users RESTART IDENTITY CASCADE"
                 )

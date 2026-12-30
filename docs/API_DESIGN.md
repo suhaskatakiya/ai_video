@@ -62,9 +62,25 @@
 | `GET` | `/api/v1/ai/briefs/{brief_id}/runs` | Member | Full generation audit trail & injection flags |
 | `GET` | `/api/v1/ai/briefs/{brief_id}/variations` | Member | Active variations (`?include_history=true` for prior runs) |
 
+### Review & Approval Queues (Phase 5 Active)
+| Method | Path | Auth / RBAC | Purpose |
+| --- | --- | --- | --- |
+| `GET` | `/api/v1/approvals/quota` | Member | Queue usage vs. limit (`1` Starter / `5` Agency) |
+| `POST` / `GET` | `/api/v1/approvals/queues` | `OWNER`/`ADMIN` write · Member read | Create queue (row-locked limit) / list with counts |
+| `GET` / `PATCH` / `DELETE` | `/api/v1/approvals/queues/{queue_id}` | Member read · `ADMIN+` write/delete | Queue details, updates, safe delete (`409` if items exist) |
+| `POST` | `/api/v1/approvals/items` | `OWNER`/`ADMIN`/`EDITOR` | Submit variation to review queue (prevents duplicates) |
+| `GET` | `/api/v1/approvals/queues/{queue_id}/items` | Member | List queue items (`?state=`) with variation preview |
+| `GET` | `/api/v1/approvals/items/{item_id}` | Member | Full item details, comments, and history |
+| `POST` | `/api/v1/approvals/items/{item_id}/approve` | `OWNER`/`ADMIN` | Approve (requires 6-point checklist + override for blocked) |
+| `POST` | `/api/v1/approvals/items/{item_id}/request-changes` | `OWNER`/`ADMIN` | Request changes with mandatory feedback |
+| `POST` | `/api/v1/approvals/items/{item_id}/reject` | `OWNER`/`ADMIN` | Reject with mandatory reason |
+| `POST` | `/api/v1/approvals/items/{item_id}/resubmit` | `OWNER`/`ADMIN`/`EDITOR` | Resubmit from `changes_requested` preserving history |
+| `POST` | `/api/v1/approvals/items/{item_id}/comments` | `OWNER`/`ADMIN`/`EDITOR` | Add immutable timestamped review comment |
+| `GET` | `/api/v1/approvals/items/{item_id}/history` | Member | Chronological audit events and comments |
+
 ---
 
-## 3. Planned Domain Endpoints (Phases 5–7)
+## 3. Planned Domain Endpoints (Phases 6–7)
 
 | Phase | Domain Prefix | Key Operations |
 | --- | --- | --- |

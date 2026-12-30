@@ -23,7 +23,7 @@ export const APP_NAV_ITEMS: NavItem[] = [
   { label: "Products", href: "/products", icon: Package },
   { label: "Video Library", href: "/library", icon: Film },
   { label: "Creative Projects", href: "/projects", icon: FolderKanban },
-  { label: "Approvals", href: "/approvals", icon: CheckSquare, phase: "Phase 5" },
+  { label: "Approvals", href: "/approvals", icon: CheckSquare },
   { label: "Analytics", href: "/analytics", icon: BarChart3, phase: "Phase 7" },
 ];
 

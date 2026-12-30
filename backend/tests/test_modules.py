@@ -12,7 +12,7 @@ EXPECTED_MODULES = [
     ("assets", "assets", "active"),
     ("ai", "ai", "active"),
     ("video-rendering", "video_rendering", "scaffolded"),
-    ("approvals", "approvals", "scaffolded"),
+    ("approvals", "approvals", "active"),
     ("exports", "exports", "scaffolded"),
     ("analytics", "analytics", "scaffolded"),
     ("billing", "billing", "scaffolded"),

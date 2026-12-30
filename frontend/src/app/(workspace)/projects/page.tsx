@@ -40,6 +40,7 @@ import {
   type VariationValidationStatus,
 } from "@/lib/ai";
 import { ApiError } from "@/lib/api";
+import { approvalsApi, type ApprovalQueueRecord } from "@/lib/approvals";
 import { assetsApi, type MediaAssetRecord } from "@/lib/assets";
 import { brandsApi, type BrandRecord } from "@/lib/brands";
 import { productsApi, type ProductRecord } from "@/lib/products";
@@ -90,6 +91,8 @@ export default function CreativeProjectsPage() {
   const [products, setProducts] = useState<ProductRecord[]>([]);
   const [videos, setVideos] = useState<MediaAssetRecord[]>([]);
   const [briefs, setBriefs] = useState<CreativeBriefRecord[]>([]);
+  const [approvalQueues, setApprovalQueues] = useState<ApprovalQueueRecord[]>([]);
+  const [submittingVarId, setSubmittingVarId] = useState<string | null>(null);
   const [quota, setQuota] = useState<BriefQuotaResponse | null>(null);
   const [geminiConfigured, setGeminiConfigured] = useState<boolean | null>(null);
 
@@ -145,20 +148,25 @@ export default function CreativeProjectsPage() {
     setLoading(true);
     setError(null);
     try {
-      const [statusRes, quotaRes, brandRes, productRes, assetRes, briefRes] = await Promise.all([
-        aiApi.status().catch(() => null),
-        aiApi.quota(activeWorkspace.id),
-        brandsApi.list(activeWorkspace.id),
-        productsApi.list(activeWorkspace.id),
-        assetsApi.list(activeWorkspace.id, {
-          media_type: "product_demo_video",
-          upload_status: "uploaded",
-        }),
-        aiApi.listBriefs(activeWorkspace.id),
-      ]);
+      const [statusRes, quotaRes, brandRes, productRes, assetRes, briefRes, queueRes] =
+        await Promise.all([
+          aiApi.status().catch(() => null),
+          aiApi.quota(activeWorkspace.id),
+          brandsApi.list(activeWorkspace.id),
+          productsApi.list(activeWorkspace.id),
+          assetsApi.list(activeWorkspace.id, {
+            media_type: "product_demo_video",
+            upload_status: "uploaded",
+          }),
+          aiApi.listBriefs(activeWorkspace.id),
+          approvalsApi.listQueues(activeWorkspace.id).catch(() => null),
+        ]);
 
       if (statusRes) {
         setGeminiConfigured(!statusRes.summary.includes("not configured"));
+      }
+      if (queueRes) {
+        setApprovalQueues(queueRes.items.filter((q) => q.is_active));
       }
       setQuota(quotaRes);
       setBrands(brandRes.items);
@@ -300,6 +308,24 @@ export default function CreativeProjectsPage() {
       await loadAll();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not delete creative brief.");
+    }
+  }
+
+  async function handleSendToQueue(variationId: string, queueId: string) {
+    if (!activeWorkspace) return;
+    setError(null);
+    setNotice(null);
+    setSubmittingVarId(variationId);
+    try {
+      await approvalsApi.submitVariation(activeWorkspace.id, {
+        queue_id: queueId,
+        variation_id: variationId,
+      });
+      setNotice("Variation submitted to approval queue. Open Approvals to review.");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not submit variation for review.");
+    } finally {
+      setSubmittingVarId(null);
     }
   }
 
@@ -926,6 +952,30 @@ export default function CreativeProjectsPage() {
                                       </span>
                                     </div>
                                   ))}
+                                </div>
+                              ) : null}
+
+                              {canWrite ? (
+                                <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                                  {approvalQueues.length > 0 ? (
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      disabled={submittingVarId === variation.id}
+                                      onClick={() =>
+                                        handleSendToQueue(variation.id, approvalQueues[0].id)
+                                      }
+                                    >
+                                      {submittingVarId === variation.id ? (
+                                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                      ) : null}
+                                      Send to “{approvalQueues[0].name}”
+                                    </Button>
+                                  ) : (
+                                    <Button size="sm" variant="outline" asChild>
+                                      <Link href="/approvals">Create queue to submit</Link>
+                                    </Button>
+                                  )}
                                 </div>
                               ) : null}
                             </CardContent>

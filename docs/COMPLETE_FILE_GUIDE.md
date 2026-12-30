@@ -113,6 +113,16 @@ This guide explains the responsibility of every directory and important file in 
 - `PRODUCT_CATALOG.md` *(added in Phase 3)*
 - `MEDIA_STORAGE_AND_UPLOADS.md` *(added in Phase 3)*
 - `AI_GENERATION_AND_CLAIM_VALIDATION.md` *(added in Phase 4)*
+- `APPROVAL_WORKFLOW.md` *(added in Phase 5)*
+- `REVIEW_AND_AUTHENTICITY_CHECKLIST.md` *(added in Phase 5)*
+
+## Phase 5 Additions
+
+- `backend/alembic/versions/20261230_0004_phase5_approvals.py` — Additive PostgreSQL migration for `approval_queues`, `approval_items`, `review_comments`, and `approval_history_events`.
+- `backend/app/modules/approvals/{models,schemas,service,router}.py` — Row-locked queue limits (1 Starter / 5 Agency), strict state machine, 6-point human authenticity checklist, authorized blocked-override auditing, comments, and history.
+- `backend/tests/test_approvals_integration.py` — PostgreSQL tests for queue CRUD, concurrency, transitions, checklist, override audit, comments, RBAC, and isolation.
+- `frontend/src/lib/approvals.ts` — Typed approval queue, checklist, comment, and history client.
+- `frontend/src/app/(workspace)/approvals/page.tsx` — Live Approvals workspace connected to FastAPI & PostgreSQL.
 
 ## Phase 4 Additions
 

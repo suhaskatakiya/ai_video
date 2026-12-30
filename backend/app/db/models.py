@@ -2,6 +2,12 @@
 
 from app.db.base import Base
 from app.modules.ai.models import AdVariation, AIGenerationRun, CreativeBrief
+from app.modules.approvals.models import (
+    ApprovalHistoryEvent,
+    ApprovalItem,
+    ApprovalQueue,
+    ReviewComment,
+)
 from app.modules.assets.models import MediaAsset
 from app.modules.auth.models import RefreshToken
 from app.modules.brands.models import Brand
@@ -21,4 +27,8 @@ __all__ = [
     "CreativeBrief",
     "AIGenerationRun",
     "AdVariation",
+    "ApprovalQueue",
+    "ApprovalItem",
+    "ReviewComment",
+    "ApprovalHistoryEvent",
 ]
