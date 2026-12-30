@@ -40,8 +40,18 @@ import {
   type VariationValidationStatus,
 } from "@/lib/ai";
 import { ApiError } from "@/lib/api";
-import { approvalsApi, type ApprovalQueueRecord } from "@/lib/approvals";
+import {
+  approvalsApi,
+  type ApprovalItemRecord,
+  type ApprovalQueueRecord,
+} from "@/lib/approvals";
 import { assetsApi, type MediaAssetRecord } from "@/lib/assets";
+import {
+  ASPECT_RATIO_OPTIONS,
+  rendersApi,
+  type AspectRatio,
+  type RenderQuotaResponse,
+} from "@/lib/renders";
 import { brandsApi, type BrandRecord } from "@/lib/brands";
 import { productsApi, type ProductRecord } from "@/lib/products";
 
@@ -92,6 +102,11 @@ export default function CreativeProjectsPage() {
   const [videos, setVideos] = useState<MediaAssetRecord[]>([]);
   const [briefs, setBriefs] = useState<CreativeBriefRecord[]>([]);
   const [approvalQueues, setApprovalQueues] = useState<ApprovalQueueRecord[]>([]);
+  const [approvedByVariation, setApprovedByVariation] = useState<
+    Record<string, ApprovalItemRecord>
+  >({});
+  const [renderQuota, setRenderQuota] = useState<RenderQuotaResponse | null>(null);
+  const [renderRatio, setRenderRatio] = useState<AspectRatio>("9:16");
   const [submittingVarId, setSubmittingVarId] = useState<string | null>(null);
   const [quota, setQuota] = useState<BriefQuotaResponse | null>(null);
   const [geminiConfigured, setGeminiConfigured] = useState<boolean | null>(null);
@@ -148,7 +163,7 @@ export default function CreativeProjectsPage() {
     setLoading(true);
     setError(null);
     try {
-      const [statusRes, quotaRes, brandRes, productRes, assetRes, briefRes, queueRes] =
+      const [statusRes, quotaRes, brandRes, productRes, assetRes, briefRes, queueRes, rQuota] =
         await Promise.all([
           aiApi.status().catch(() => null),
           aiApi.quota(activeWorkspace.id),
@@ -160,13 +175,32 @@ export default function CreativeProjectsPage() {
           }),
           aiApi.listBriefs(activeWorkspace.id),
           approvalsApi.listQueues(activeWorkspace.id).catch(() => null),
+          rendersApi.quota(activeWorkspace.id).catch(() => null),
         ]);
 
       if (statusRes) {
         setGeminiConfigured(!statusRes.summary.includes("not configured"));
       }
+      if (rQuota) {
+        setRenderQuota(rQuota);
+      }
       if (queueRes) {
-        setApprovalQueues(queueRes.items.filter((q) => q.is_active));
+        const activeQs = queueRes.items.filter((q) => q.is_active);
+        setApprovalQueues(activeQs);
+        const approvedMap: Record<string, ApprovalItemRecord> = {};
+        await Promise.all(
+          activeQs.map((q) =>
+            approvalsApi
+              .listQueueItems(activeWorkspace.id, q.id, "approved")
+              .then((items) => {
+                items.forEach((it) => {
+                  approvedMap[it.variation_id] = it;
+                });
+              })
+              .catch(() => null)
+          )
+        );
+        setApprovedByVariation(approvedMap);
       }
       setQuota(quotaRes);
       setBrands(brandRes.items);
@@ -324,6 +358,35 @@ export default function CreativeProjectsPage() {
       setNotice("Variation submitted to approval queue. Open Approvals to review.");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not submit variation for review.");
+    } finally {
+      setSubmittingVarId(null);
+    }
+  }
+
+  async function handleRenderApproved(variationId: string, approvalItem: ApprovalItemRecord) {
+    if (!activeWorkspace) return;
+    const sourceId = selectedBrief?.source_demo_asset_id || videos[0]?.id;
+    if (!sourceId) {
+      setError("Upload a source product demonstration video in Library before rendering.");
+      return;
+    }
+    setError(null);
+    setNotice(null);
+    setSubmittingVarId(variationId);
+    try {
+      const job = await rendersApi.create(activeWorkspace.id, {
+        approval_item_id: approvalItem.id,
+        variation_id: variationId,
+        source_media_id: sourceId,
+        aspect_ratio: renderRatio,
+      });
+      setNotice(
+        `Queued ${job.aspect_ratio} MP4 render (${job.id.slice(0, 8)}…). Open Library to track progress.`
+      );
+      const q = await rendersApi.quota(activeWorkspace.id).catch(() => null);
+      if (q) setRenderQuota(q);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not start render job.");
     } finally {
       setSubmittingVarId(null);
     }
@@ -957,7 +1020,49 @@ export default function CreativeProjectsPage() {
 
                               {canWrite ? (
                                 <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
-                                  {approvalQueues.length > 0 ? (
+                                  {approvedByVariation[variation.id] ? (
+                                    <>
+                                      {renderQuota && renderQuota.limit !== null ? (
+                                        <span className="mr-auto font-mono text-[10px] text-muted-foreground">
+                                          Export quota: {renderQuota.remaining} /{" "}
+                                          {renderQuota.limit} left
+                                        </span>
+                                      ) : null}
+                                      <select
+                                        aria-label="Render aspect ratio"
+                                        value={renderRatio}
+                                        onChange={(e) =>
+                                          setRenderRatio(e.target.value as AspectRatio)
+                                        }
+                                        className="h-8 rounded-md border border-input bg-card px-2 font-mono text-[11px]"
+                                      >
+                                        {ASPECT_RATIO_OPTIONS.map((opt) => (
+                                          <option key={opt.value} value={opt.value}>
+                                            {opt.value}
+                                          </option>
+                                        ))}
+                                      </select>
+                                      <Button
+                                        size="sm"
+                                        variant="accent"
+                                        disabled={
+                                          submittingVarId === variation.id ||
+                                          renderQuota?.remaining === 0
+                                        }
+                                        onClick={() =>
+                                          handleRenderApproved(
+                                            variation.id,
+                                            approvedByVariation[variation.id]
+                                          )
+                                        }
+                                      >
+                                        {submittingVarId === variation.id ? (
+                                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                        ) : null}
+                                        Render MP4
+                                      </Button>
+                                    </>
+                                  ) : approvalQueues.length > 0 ? (
                                     <Button
                                       size="sm"
                                       variant="outline"
