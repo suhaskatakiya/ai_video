@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, CheckSquare, Film, FolderKanban, Package, ShieldCheck } from "lucide-react";
 
@@ -19,7 +19,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { COMMERCIAL_OFFER, type BackendHealthPayload } from "@/lib/api";
+import { aiApi, type BriefQuotaResponse } from "@/lib/ai";
+import { type BackendHealthPayload } from "@/lib/api";
+import {
+  exportsApi,
+  rendersApi,
+  type ExportStatsResponse,
+  type RenderJobRecord,
+} from "@/lib/renders";
 
 const INTEGRATION_LABELS: Record<string, string> = {
   database: "PostgreSQL Database",
@@ -31,64 +38,121 @@ const INTEGRATION_LABELS: Record<string, string> = {
 };
 
 function statusVariant(value: string): "success" | "warning" | "outline" {
-  if (value === "configured" || value === "connected") return "success";
-  if (value === "not_configured" || value === "unreachable" || value === "misconfigured") {
+  if (value === "configured" || value === "connected" || value === "ready") return "success";
+  if (
+    value === "not_configured" ||
+    value === "unreachable" ||
+    value === "misconfigured" ||
+    value === "binaries_missing"
+  ) {
     return "warning";
   }
   return "outline";
 }
 
 function formatStatusLabel(value: string): string {
+  if (value === "ready") return "Ready";
+  if (value === "binaries_missing") return "Binaries missing";
   if (value === "connected") return "Connected";
   if (value === "unreachable") return "Unreachable";
   if (value === "misconfigured") return "Misconfigured";
   if (value === "configured") return "Configured";
   if (value === "not_configured") return "Not configured";
-  if (value === "planned_phase_6") return "Planned · Phase 6";
   return value.replaceAll("_", " ");
 }
 
 export default function DashboardPage() {
   const { user, activeWorkspace, workspaces } = useAuth();
   const [health, setHealth] = useState<BackendHealthPayload | null>(null);
+  const [exportStats, setExportStats] = useState<ExportStatsResponse | null>(null);
+  const [briefQuota, setBriefQuota] = useState<BriefQuotaResponse | null>(null);
+  const [recentRenders, setRecentRenders] = useState<RenderJobRecord[]>([]);
 
   const handleStatusLoaded = useCallback((payload: BackendHealthPayload | null) => {
     setHealth(payload);
   }, []);
+
+  useEffect(() => {
+    if (!activeWorkspace) return;
+    let cancelled = false;
+    Promise.all([
+      exportsApi.stats(activeWorkspace.id).catch(() => null),
+      aiApi.quota(activeWorkspace.id).catch(() => null),
+      rendersApi.list(activeWorkspace.id).catch(() => []),
+    ]).then(([stats, bQuota, renders]) => {
+      if (cancelled) return;
+      setExportStats(stats);
+      setBriefQuota(bQuota);
+      setRecentRenders(renders.slice(0, 5));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeWorkspace]);
 
   return (
     <div className="animate-fade-up space-y-8">
       <PageHeader
         title={`Welcome, ${user?.full_name.split(" ")[0] || "there"}`}
         badge={activeWorkspace ? `${activeWorkspace.name} · ${activeWorkspace.role}` : "Active"}
-        description="Authenticated tenant workspace connected to PostgreSQL. Media uploads, AI copywriting, approvals, and rendering activate in Phases 3–6."
+        description="Live workspace metrics, export quota ledger, and Remotion rendering readiness."
         actions={
           <Button variant="outline" asChild>
-            <Link href="/settings">
-              Manage workspace
+            <Link href="/library">
+              Open library
               <ArrowRight className="h-4 w-4" />
             </Link>
           </Button>
         }
       />
 
-      {/* Plan Allowance Cards (0 used — honest empty state) */}
+      {/* Live Stats Cards */}
       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
         <Card>
           <CardHeader className="pb-3">
             <CardDescription className="font-mono text-[11px] uppercase tracking-wider">
-              Monthly Exports
+              Exports This Month
             </CardDescription>
             <CardTitle className="font-mono text-3xl font-semibold">
-              0{" "}
-              <span className="text-base font-normal text-muted-foreground">
-                / {COMMERCIAL_OFFER.starter.monthlyExports}
-              </span>
+              {exportStats ? exportStats.exports_this_month : "—"}
+              {exportStats && exportStats.monthly_limit !== null ? (
+                <span className="text-base font-normal text-muted-foreground">
+                  {" "}
+                  / {exportStats.monthly_limit}
+                </span>
+              ) : null}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2.5">
-            <Progress value={0} max={COMMERCIAL_OFFER.starter.monthlyExports} />
-            <p className="text-xs text-muted-foreground">Captioned MP4 exports (Phase 6)</p>
+            {exportStats && exportStats.monthly_limit !== null ? (
+              <Progress
+                value={exportStats.exports_this_month}
+                max={exportStats.monthly_limit}
+              />
+            ) : null}
+            <p className="text-xs text-muted-foreground">
+              {exportStats && exportStats.remaining_quota !== null
+                ? `${exportStats.remaining_quota} remaining (${exportStats.billing_period_month})`
+                : `${exportStats?.total_exports ?? 0} total completed exports`}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-3">
+            <CardDescription className="font-mono text-[11px] uppercase tracking-wider">
+              Total Completed Exports
+            </CardDescription>
+            <CardTitle className="font-mono text-3xl font-semibold">
+              {exportStats ? exportStats.total_exports : "—"}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-xs text-muted-foreground">
+              {exportStats
+                ? `${exportStats.queued_jobs} queued · ${exportStats.processing_jobs} rendering · ${exportStats.failed_jobs} failed`
+                : "Loading render queue..."}
+            </p>
           </CardContent>
         </Card>
 
@@ -98,16 +162,21 @@ export default function DashboardPage() {
               Creative Briefs
             </CardDescription>
             <CardTitle className="font-mono text-3xl font-semibold">
-              0{" "}
-              <span className="text-base font-normal text-muted-foreground">
-                / {COMMERCIAL_OFFER.starter.monthlyBriefs}
-              </span>
+              {briefQuota ? briefQuota.used : "—"}
+              {briefQuota && briefQuota.limit !== null ? (
+                <span className="text-base font-normal text-muted-foreground">
+                  {" "}
+                  / {briefQuota.limit}
+                </span>
+              ) : null}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2.5">
-            <Progress value={0} max={COMMERCIAL_OFFER.starter.monthlyBriefs} />
+            {briefQuota && briefQuota.limit !== null ? (
+              <Progress value={briefQuota.used} max={briefQuota.limit} />
+            ) : null}
             <p className="text-xs text-muted-foreground">
-              Product creative briefs / month (Phase 4)
+              {briefQuota ? `${briefQuota.billing_period_month} UTC` : "Loading brief quota..."}
             </p>
           </CardContent>
         </Card>
@@ -119,34 +188,78 @@ export default function DashboardPage() {
             </CardDescription>
             <CardTitle className="font-mono text-3xl font-semibold">{workspaces.length}</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-2.5">
+          <CardContent>
             <p className="text-xs text-muted-foreground">
               Isolated tenant boundaries backed by PostgreSQL
             </p>
           </CardContent>
         </Card>
-
-        <Card>
-          <CardHeader className="pb-3">
-            <CardDescription className="font-mono text-[11px] uppercase tracking-wider">
-              Approval Queues
-            </CardDescription>
-            <CardTitle className="font-mono text-3xl font-semibold">
-              {COMMERCIAL_OFFER.starter.approvalQueues}{" "}
-              <span className="text-base font-normal text-muted-foreground">Starter spec</span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2.5">
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              Future Agency plan unlocks{" "}
-              <strong className="font-medium text-foreground">
-                {COMMERCIAL_OFFER.agency.approvalQueues} separate queues
-              </strong>
-              .
-            </p>
-          </CardContent>
-        </Card>
       </div>
+
+      {/* Recent Render Activity */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between gap-2">
+          <div>
+            <CardTitle>Recent Render Activity</CardTitle>
+            <CardDescription>Latest Remotion MP4 render jobs in this workspace.</CardDescription>
+          </div>
+          <Button variant="outline" size="sm" asChild>
+            <Link href="/library">View all exports</Link>
+          </Button>
+        </CardHeader>
+        <CardContent className="px-0 pb-2">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="pl-6">Brief / Product</TableHead>
+                <TableHead>Ratio</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="pr-6 text-right">Progress</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {recentRenders.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={4} className="py-8 text-center text-sm text-muted-foreground">
+                    No render jobs yet. Approve a variation in Approvals to start rendering.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                recentRenders.map((job) => (
+                  <TableRow key={job.id}>
+                    <TableCell className="pl-6">
+                      <div className="font-medium text-foreground">
+                        {job.brief_title || "Render job"}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {job.brand_name} · {job.product_name}
+                      </div>
+                    </TableCell>
+                    <TableCell className="font-mono text-xs">{job.aspect_ratio}</TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={
+                          job.status === "completed"
+                            ? "success"
+                            : job.status === "failed"
+                              ? "warning"
+                              : "outline"
+                        }
+                        className="font-mono text-[10px]"
+                      >
+                        {job.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="pr-6 text-right font-mono text-xs">
+                      {job.progress}%
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
 
       {/* Live Backend Readiness Table */}
       <Card>
@@ -181,7 +294,7 @@ export default function DashboardPage() {
                       </Badge>
                     </TableCell>
                     <TableCell className="pr-6 text-right text-xs text-muted-foreground">
-                      {value === "configured" || value === "connected"
+                      {value === "configured" || value === "connected" || value === "ready"
                         ? "Live and ready"
                         : "Awaiting credentials or upcoming phase"}
                     </TableCell>
@@ -202,7 +315,7 @@ export default function DashboardPage() {
         </CardContent>
       </Card>
 
-      {/* Quick navigation cards */}
+      {/* Quick navigation */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {[
           {
@@ -210,28 +323,24 @@ export default function DashboardPage() {
             href: "/products",
             icon: Package,
             desc: "Catalog records and verified feature facts.",
-            phase: "Phase 3",
           },
           {
             title: "Creative Projects",
             href: "/projects",
             icon: FolderKanban,
-            desc: "Monthly briefs and opening hook matrices.",
-            phase: "Phase 4",
+            desc: "Monthly briefs and opening hook variations.",
+          },
+          {
+            title: "Approvals",
+            href: "/approvals",
+            icon: CheckSquare,
+            desc: "Review queues, checklist, and render launch.",
           },
           {
             title: "Video Library",
             href: "/library",
             icon: Film,
             desc: "Original product demos and exported MP4s.",
-            phase: "Phase 3",
-          },
-          {
-            title: "Approvals",
-            href: "/approvals",
-            icon: CheckSquare,
-            desc: "Brand sign-off queue and claim checks.",
-            phase: "Phase 5",
           },
         ].map((item) => {
           const Icon = item.icon;
@@ -239,10 +348,7 @@ export default function DashboardPage() {
             <Link key={item.href} href={item.href} className="group">
               <Card className="h-full transition-all duration-150 hover:border-foreground/25 hover:shadow-elevated">
                 <CardHeader className="pb-2">
-                  <div className="mb-2 flex items-center justify-between">
-                    <Icon className="h-5 w-5 text-signal" />
-                    <span className="font-mono text-[10px] text-muted-foreground">{item.phase}</span>
-                  </div>
+                  <Icon className="mb-2 h-5 w-5 text-signal" />
                   <CardTitle className="flex items-center justify-between text-base">
                     {item.title}
                     <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
@@ -257,14 +363,13 @@ export default function DashboardPage() {
         })}
       </div>
 
-      {/* Authenticity Reminder */}
       <div className="flex items-start gap-3 rounded-2xl border border-border bg-secondary/40 p-5">
         <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-signal" />
         <div className="space-y-1">
-          <p className="text-sm font-medium text-foreground">Authenticity-first architecture</p>
+          <p className="text-sm font-medium text-foreground">Authenticity-first video pipeline</p>
           <p className="text-sm leading-relaxed text-muted-foreground">
-            Every future render preserves your uploaded product demonstration footage verbatim and
-            restricts AI-generated hooks, captions, and CTAs strictly to verified product facts.
+            Every exported MP4 layers approved hooks, captions, and CTAs over your immutable,
+            checksum-verified original product demonstration footage.
           </p>
         </div>
       </div>
