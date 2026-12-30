@@ -32,6 +32,7 @@ class MediaType(StrEnum):
     PRODUCT_PACKSHOT_IMAGE = "product_packshot_image"
     BRAND_LOGO = "brand_logo"
     SUPPORTING_ASSET = "supporting_asset"
+    EXPORTED_VIDEO = "exported_video"
 
 
 class UploadStatus(StrEnum):
@@ -56,7 +57,7 @@ class MediaAsset(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __table_args__ = (
         CheckConstraint(
             "media_type IN ('product_demo_video', 'product_packshot_image', "
-            "'brand_logo', 'supporting_asset')",
+            "'brand_logo', 'supporting_asset', 'exported_video')",
             name="ck_media_assets_media_type",
         ),
         CheckConstraint(

@@ -90,10 +90,18 @@ class Settings(BaseSettings):
     max_video_upload_bytes: int = Field(default=250 * 1024 * 1024, ge=1024)
     max_image_upload_bytes: int = Field(default=15 * 1024 * 1024, ge=1024)
 
-    # Video Engine (activated in Phase 6)
+    # Video Engine (Phase 6 — Remotion + FFmpeg)
+    video_engine_dir: str = ""
+    video_engine_node_path: str = "node"
     video_engine_url: str = "http://127.0.0.1:8090"
     video_engine_callback_secret: str = ""
+    video_engine_browser_executable: str = ""
+    video_engine_tmp_dir: str = ""
+    render_timeout_seconds: int = Field(default=600, ge=30, le=3600)
+    render_stale_lock_seconds: int = Field(default=900, ge=60, le=7200)
+    render_default_fps: int = Field(default=30, ge=24, le=60)
     ffmpeg_path: str = "ffmpeg"
+    ffprobe_path: str = "ffprobe"
 
     # Billing (activated in Phase 7)
     stripe_secret_key: str = ""
@@ -140,12 +148,15 @@ class Settings(BaseSettings):
 
     def integration_status(self, *, database_status: str = "unknown") -> dict[str, str]:
         """Honest readiness snapshot for external dependencies (never exposes secrets)."""
+        from app.modules.video_rendering.runner import find_ffmpeg_binary, find_ffprobe_binary
+
+        ve_ready = bool(find_ffmpeg_binary(self) and find_ffprobe_binary(self))
         return {
             "database": database_status,
             "auth_jwt": "configured" if self.is_auth_secret_configured else "not_configured",
             "gemini_ai": "configured" if self.is_gemini_configured else "not_configured",
             "object_storage_s3": "configured" if self.is_s3_configured else "not_configured",
-            "video_engine": "planned_phase_6",
+            "video_engine": "ready" if ve_ready else "binaries_missing",
             "billing_stripe": "configured" if self.is_billing_configured else "not_configured",
         }
 

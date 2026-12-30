@@ -76,6 +76,14 @@ class ObjectStorageProvider(ABC):
     def compute_object_sha256(self, *, object_key: str) -> str: ...
 
     @abstractmethod
+    def download_object_to_file(self, *, object_key: str, destination_path: str) -> int: ...
+
+    @abstractmethod
+    def upload_file_to_object(
+        self, *, source_path: str, object_key: str, content_type: str
+    ) -> int: ...
+
+    @abstractmethod
     def delete_object(self, *, object_key: str) -> None: ...
 
 
@@ -234,6 +242,41 @@ class S3ObjectStorageAdapter(ObjectStorageProvider):
                 "Failed to stream object for SHA-256 verification.",
             ) from exc
         return digest.hexdigest()
+
+    def download_object_to_file(self, *, object_key: str, destination_path: str) -> int:
+        client = self._require_client()
+        try:
+            client.download_file(self._settings.s3_bucket_name, object_key, destination_path)
+            from pathlib import Path
+
+            return Path(destination_path).stat().st_size
+        except (BotoCoreError, ClientError) as exc:
+            logger.exception("download_object_to_file failed for key %s: %s", object_key, exc)
+            raise ExternalServiceUnavailableError(
+                "object_storage_s3",
+                "Failed to download source media from storage.",
+            ) from exc
+
+    def upload_file_to_object(
+        self, *, source_path: str, object_key: str, content_type: str
+    ) -> int:
+        client = self._require_client()
+        try:
+            client.upload_file(
+                source_path,
+                self._settings.s3_bucket_name,
+                object_key,
+                ExtraArgs={"ContentType": content_type},
+            )
+            from pathlib import Path
+
+            return Path(source_path).stat().st_size
+        except (BotoCoreError, ClientError) as exc:
+            logger.exception("upload_file_to_object failed for key %s: %s", object_key, exc)
+            raise ExternalServiceUnavailableError(
+                "object_storage_s3",
+                "Failed to upload rendered MP4 to storage.",
+            ) from exc
 
     def delete_object(self, *, object_key: str) -> None:
         client = self._require_client()

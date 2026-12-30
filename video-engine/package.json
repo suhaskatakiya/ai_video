@@ -1,19 +1,28 @@
 {
   "name": "@frametest-ai/video-engine",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Remotion + FFmpeg rendering architecture for FrameTest AI (execution scheduled for Phase 6).",
+  "description": "Remotion + FFmpeg rendering engine for FrameTest AI.",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "studio": "echo \"Remotion Studio rendering is scheduled for Phase 6. See docs/VIDEO_ENGINE_ARCHITECTURE.md.\"",
-    "render": "echo \"MP4 rendering is scheduled for Phase 6. See docs/VIDEO_ENGINE_ARCHITECTURE.md.\""
+    "studio": "remotion studio src/entry.ts",
+    "render": "tsx src/render.ts",
+    "bundle": "remotion bundle src/entry.ts --out-dir out/bundle"
   },
   "dependencies": {
+    "@remotion/bundler": "4.0.320",
+    "@remotion/cli": "4.0.320",
+    "@remotion/renderer": "4.0.320",
     "react": "^19.0.0",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.320",
     "zod": "^3.24.2"
   },
   "devDependencies": {
+    "@types/node": "^22.10.0",
     "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.3.0",
+    "tsx": "^4.19.3",
     "typescript": "^5.8.2"
   },
   "engines": {

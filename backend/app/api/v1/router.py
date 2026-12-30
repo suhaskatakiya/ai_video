@@ -13,6 +13,7 @@ from app.modules.brands.router import router as brands_router
 from app.modules.exports.router import router as exports_router
 from app.modules.products.router import router as products_router
 from app.modules.users.router import router as users_router
+from app.modules.video_rendering.router import renders_router
 from app.modules.video_rendering.router import router as video_rendering_router
 from app.modules.workspaces.router import router as workspaces_router
 
@@ -27,6 +28,7 @@ api_v1_router.include_router(products_router)
 api_v1_router.include_router(assets_router)
 api_v1_router.include_router(ai_router)
 api_v1_router.include_router(video_rendering_router)
+api_v1_router.include_router(renders_router)
 api_v1_router.include_router(approvals_router)
 api_v1_router.include_router(exports_router)
 api_v1_router.include_router(analytics_router)

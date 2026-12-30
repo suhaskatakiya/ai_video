@@ -11,8 +11,10 @@ from app.modules.approvals.models import (
 from app.modules.assets.models import MediaAsset
 from app.modules.auth.models import RefreshToken
 from app.modules.brands.models import Brand
+from app.modules.exports.models import ExportRecord, UsageLedgerEntry
 from app.modules.products.models import Product
 from app.modules.users.models import User
+from app.modules.video_rendering.models import RenderJob
 from app.modules.workspaces.models import Workspace, WorkspaceMember
 
 __all__ = [
@@ -31,4 +33,7 @@ __all__ = [
     "ApprovalItem",
     "ReviewComment",
     "ApprovalHistoryEvent",
+    "RenderJob",
+    "ExportRecord",
+    "UsageLedgerEntry",
 ]

@@ -17,6 +17,7 @@ from app.core.validation import slugify_identifier
 from app.db.base import utc_now
 from app.modules.ai.models import AdVariation, CreativeBrief, VariationValidationStatus
 from app.modules.ai.schemas import CaptionSegment, ValidationIssue
+from app.modules.video_rendering.fingerprint import compute_variation_creative_fingerprint
 from app.modules.approvals.models import (
     ApprovalHistoryEvent,
     ApprovalItem,
@@ -683,6 +684,7 @@ class ApprovalService:
                 "override_used": override_used,
                 "original_validation_status": variation.validation_status,
                 "original_validation_issues": list(variation.validation_issues or []),
+                "creative_fingerprint": compute_variation_creative_fingerprint(variation),
             },
         )
         db.add(item)
