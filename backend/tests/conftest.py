@@ -83,6 +83,26 @@ class InMemoryStorageAdapter(ObjectStorageProvider):
         data, _ = self.objects[object_key]
         return hashlib.sha256(data).hexdigest()
 
+    def download_object_to_file(self, *, object_key: str, destination_path: str) -> int:
+        from pathlib import Path
+
+        if object_key not in self.objects:
+            raise FileNotFoundError(f"Missing mock storage object: {object_key}")
+        data, _ = self.objects[object_key]
+        dest = Path(destination_path)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(data)
+        return len(data)
+
+    def upload_file_to_object(
+        self, *, source_path: str, object_key: str, content_type: str
+    ) -> int:
+        from pathlib import Path
+
+        data = Path(source_path).read_bytes()
+        self.objects[object_key] = (data, content_type)
+        return len(data)
+
     def delete_object(self, *, object_key: str) -> None:
         self.objects.pop(object_key, None)
 
@@ -127,7 +147,8 @@ def db_session() -> Generator[Session, None, None]:
         with engine.begin() as conn:
             conn.execute(
                 text(
-                    "TRUNCATE TABLE approval_history_events, review_comments, approval_items, "
+                    "TRUNCATE TABLE usage_ledger_entries, export_records, render_jobs, "
+                    "approval_history_events, review_comments, approval_items, "
                     "approval_queues, ad_variations, ai_generation_runs, creative_briefs, "
                     "media_assets, products, brands, refresh_tokens, "
                     "workspace_members, workspaces, users RESTART IDENTITY CASCADE"

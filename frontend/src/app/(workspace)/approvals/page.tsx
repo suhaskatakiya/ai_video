@@ -29,7 +29,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { ApiError } from "@/lib/api";
-import { assetsApi, type MediaAssetRecord } from "@/lib/assets";
 import {
   approvalsApi,
   AUTHENTICITY_CHECKLIST_ITEMS,
@@ -40,6 +39,7 @@ import {
   type ApprovalState,
   type AuthenticityChecklist,
 } from "@/lib/approvals";
+import { assetsApi, type MediaAssetRecord } from "@/lib/assets";
 import {
   ASPECT_RATIO_OPTIONS,
   rendersApi,
@@ -205,34 +205,6 @@ export default function ApprovalsPage() {
     });
   }, [activeWorkspace, renderSourceId]);
 
-  async function handleStartRender() {
-    if (!activeWorkspace || !itemDetail || !itemDetail.variation) return;
-    if (!renderSourceId) {
-      setError("Upload a source product demo video in Library first.");
-      return;
-    }
-    setError(null);
-    setNotice(null);
-    setQueueingRender(true);
-    try {
-      const job = await rendersApi.create(activeWorkspace.id, {
-        approval_item_id: itemDetail.id,
-        variation_id: itemDetail.variation.id,
-        source_media_id: renderSourceId,
-        aspect_ratio: renderRatio,
-      });
-      setNotice(
-        `Queued ${job.aspect_ratio} MP4 render job (${job.id.slice(0, 8)}…). Track progress in Library.`
-      );
-      const q = await rendersApi.quota(activeWorkspace.id).catch(() => null);
-      if (q) setRenderQuota(q);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not start render job.");
-    } finally {
-      setQueueingRender(false);
-    }
-  }
-
   const atQueueLimit =
     queueData !== null && queueData.quota.used >= queueData.quota.limit;
 
@@ -292,7 +264,7 @@ export default function ApprovalsPage() {
       setNotice(
         updated.override_used
           ? "Variation approved with documented override."
-          : "Variation approved."
+          : "Variation approved — ready for MP4 rendering."
       );
       await loadQueues();
       await loadItems();
@@ -377,6 +349,34 @@ export default function ApprovalsPage() {
     }
   }
 
+  async function handleStartRender() {
+    if (!activeWorkspace || !itemDetail || !itemDetail.variation) return;
+    if (!renderSourceId) {
+      setError("Upload a source product demo video in Library first.");
+      return;
+    }
+    setError(null);
+    setNotice(null);
+    setQueueingRender(true);
+    try {
+      const job = await rendersApi.create(activeWorkspace.id, {
+        approval_item_id: itemDetail.id,
+        variation_id: itemDetail.variation.id,
+        source_media_id: renderSourceId,
+        aspect_ratio: renderRatio,
+      });
+      setNotice(
+        `Queued ${job.aspect_ratio} MP4 render job (${job.id.slice(0, 8)}…). Track progress in Library.`
+      );
+      const q = await rendersApi.quota(activeWorkspace.id).catch(() => null);
+      if (q) setRenderQuota(q);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not start render job.");
+    } finally {
+      setQueueingRender(false);
+    }
+  }
+
   async function handleAddComment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!activeWorkspace || !itemDetail || !commentBody.trim()) return;
@@ -412,7 +412,7 @@ export default function ApprovalsPage() {
             ? `${queueData.quota.used} / ${queueData.quota.limit} queues (${queueData.quota.plan})`
             : "Review Queues"
         }
-        description="Review generated ad variations with the mandatory 6-point human authenticity checklist, timestamped comments, blocked-claim overrides, and full audit history."
+        description="Review generated ad variations with the mandatory 6-point human authenticity checklist, timestamped comments, blocked-claim overrides, and direct MP4 render launch for approved items."
         actions={
           canManageQueues ? (
             <Button
@@ -538,7 +538,6 @@ export default function ApprovalsPage() {
         />
       ) : (
         <>
-          {/* Queue selector cards */}
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {queueData?.items.map((q) => {
               const selected = q.id === selectedQueueId;
@@ -589,7 +588,6 @@ export default function ApprovalsPage() {
             })}
           </div>
 
-          {/* State Filter */}
           <div className="flex flex-wrap gap-2">
             {(
               [
@@ -624,7 +622,6 @@ export default function ApprovalsPage() {
             />
           ) : (
             <div className="grid gap-6 lg:grid-cols-12">
-              {/* Items List */}
               <div className="space-y-3 lg:col-span-4">
                 {items.map((item) => {
                   const st = stateBadge(item.state);
@@ -655,68 +652,6 @@ export default function ApprovalsPage() {
                           >
                             {item.variation.validation_status}
                           </Badge>
-                        ) : itemDetail.state === "approved" && canContribute ? (
-                          <div className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="font-display text-sm font-semibold text-emerald-900">
-                                Ready for MP4 Rendering
-                              </span>
-                              {renderQuota && renderQuota.limit !== null ? (
-                                <span className="font-mono text-[11px] text-emerald-800">
-                                  {renderQuota.remaining} / {renderQuota.limit} exports remaining
-                                </span>
-                              ) : null}
-                            </div>
-                            <div className="grid gap-3 sm:grid-cols-2">
-                              <select
-                                aria-label="Select source demo video"
-                                value={renderSourceId}
-                                onChange={(e) => setRenderSourceId(e.target.value)}
-                                className="flex h-10 w-full rounded-lg border border-input bg-card px-3 text-sm"
-                              >
-                                <option value="">Select source demo video...</option>
-                                {demoVideos.map((v) => (
-                                  <option key={v.id} value={v.id}>
-                                    {v.original_filename}
-                                  </option>
-                                ))}
-                              </select>
-                              <select
-                                aria-label="Select output aspect ratio"
-                                value={renderRatio}
-                                onChange={(e) => setRenderRatio(e.target.value as AspectRatio)}
-                                className="flex h-10 w-full rounded-lg border border-input bg-card px-3 text-sm"
-                              >
-                                {ASPECT_RATIO_OPTIONS.map((opt) => (
-                                  <option key={opt.value} value={opt.value}>
-                                    {opt.label}
-                                  </option>
-                                ))}
-                              </select>
-                            </div>
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <Link
-                                href="/library"
-                                className="text-xs font-medium text-emerald-900 underline underline-offset-4"
-                              >
-                                View render queue &amp; exports →
-                              </Link>
-                              <Button
-                                variant="accent"
-                                onClick={() => void handleStartRender()}
-                                disabled={
-                                  queueingRender ||
-                                  !renderSourceId ||
-                                  (renderQuota?.remaining === 0)
-                                }
-                              >
-                                {queueingRender ? (
-                                  <Loader2 className="h-4 w-4 animate-spin" />
-                                ) : null}
-                                Start MP4 Render
-                              </Button>
-                            </div>
-                          </div>
                         ) : null}
                       </div>
                       <p className="line-clamp-2 text-sm font-medium text-foreground">
@@ -733,7 +668,6 @@ export default function ApprovalsPage() {
                 })}
               </div>
 
-              {/* Detail Panel */}
               <div className="space-y-6 lg:col-span-8">
                 {loadingDetail || !itemDetail ? (
                   <Card>
@@ -757,69 +691,7 @@ export default function ApprovalsPage() {
                               <Badge variant="warning" className="font-mono text-[10px]">
                                 Override used
                               </Badge>
-                            ) : itemDetail.state === "approved" && canContribute ? (
-                          <div className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="font-display text-sm font-semibold text-emerald-900">
-                                Ready for MP4 Rendering
-                              </span>
-                              {renderQuota && renderQuota.limit !== null ? (
-                                <span className="font-mono text-[11px] text-emerald-800">
-                                  {renderQuota.remaining} / {renderQuota.limit} exports remaining
-                                </span>
-                              ) : null}
-                            </div>
-                            <div className="grid gap-3 sm:grid-cols-2">
-                              <select
-                                aria-label="Select source demo video"
-                                value={renderSourceId}
-                                onChange={(e) => setRenderSourceId(e.target.value)}
-                                className="flex h-10 w-full rounded-lg border border-input bg-card px-3 text-sm"
-                              >
-                                <option value="">Select source demo video...</option>
-                                {demoVideos.map((v) => (
-                                  <option key={v.id} value={v.id}>
-                                    {v.original_filename}
-                                  </option>
-                                ))}
-                              </select>
-                              <select
-                                aria-label="Select output aspect ratio"
-                                value={renderRatio}
-                                onChange={(e) => setRenderRatio(e.target.value as AspectRatio)}
-                                className="flex h-10 w-full rounded-lg border border-input bg-card px-3 text-sm"
-                              >
-                                {ASPECT_RATIO_OPTIONS.map((opt) => (
-                                  <option key={opt.value} value={opt.value}>
-                                    {opt.label}
-                                  </option>
-                                ))}
-                              </select>
-                            </div>
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <Link
-                                href="/library"
-                                className="text-xs font-medium text-emerald-900 underline underline-offset-4"
-                              >
-                                View render queue &amp; exports →
-                              </Link>
-                              <Button
-                                variant="accent"
-                                onClick={() => void handleStartRender()}
-                                disabled={
-                                  queueingRender ||
-                                  !renderSourceId ||
-                                  (renderQuota?.remaining === 0)
-                                }
-                              >
-                                {queueingRender ? (
-                                  <Loader2 className="h-4 w-4 animate-spin" />
-                                ) : null}
-                                Start MP4 Render
-                              </Button>
-                            </div>
-                          </div>
-                        ) : null}
+                            ) : null}
                             <span className="font-mono text-[11px] text-muted-foreground">
                               Submission #{itemDetail.submission_count}
                             </span>
@@ -840,69 +712,7 @@ export default function ApprovalsPage() {
                               )}
                               Validator: {itemDetail.variation.validation_status}
                             </Badge>
-                          ) : itemDetail.state === "approved" && canContribute ? (
-                          <div className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="font-display text-sm font-semibold text-emerald-900">
-                                Ready for MP4 Rendering
-                              </span>
-                              {renderQuota && renderQuota.limit !== null ? (
-                                <span className="font-mono text-[11px] text-emerald-800">
-                                  {renderQuota.remaining} / {renderQuota.limit} exports remaining
-                                </span>
-                              ) : null}
-                            </div>
-                            <div className="grid gap-3 sm:grid-cols-2">
-                              <select
-                                aria-label="Select source demo video"
-                                value={renderSourceId}
-                                onChange={(e) => setRenderSourceId(e.target.value)}
-                                className="flex h-10 w-full rounded-lg border border-input bg-card px-3 text-sm"
-                              >
-                                <option value="">Select source demo video...</option>
-                                {demoVideos.map((v) => (
-                                  <option key={v.id} value={v.id}>
-                                    {v.original_filename}
-                                  </option>
-                                ))}
-                              </select>
-                              <select
-                                aria-label="Select output aspect ratio"
-                                value={renderRatio}
-                                onChange={(e) => setRenderRatio(e.target.value as AspectRatio)}
-                                className="flex h-10 w-full rounded-lg border border-input bg-card px-3 text-sm"
-                              >
-                                {ASPECT_RATIO_OPTIONS.map((opt) => (
-                                  <option key={opt.value} value={opt.value}>
-                                    {opt.label}
-                                  </option>
-                                ))}
-                              </select>
-                            </div>
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <Link
-                                href="/library"
-                                className="text-xs font-medium text-emerald-900 underline underline-offset-4"
-                              >
-                                View render queue &amp; exports →
-                              </Link>
-                              <Button
-                                variant="accent"
-                                onClick={() => void handleStartRender()}
-                                disabled={
-                                  queueingRender ||
-                                  !renderSourceId ||
-                                  (renderQuota?.remaining === 0)
-                                }
-                              >
-                                {queueingRender ? (
-                                  <Loader2 className="h-4 w-4 animate-spin" />
-                                ) : null}
-                                Start MP4 Render
-                              </Button>
-                            </div>
-                          </div>
-                        ) : null}
+                          ) : null}
                         </div>
                         <CardTitle className="pt-2 text-xl leading-snug">
                           “{itemDetail.variation?.opening_hook}”
@@ -915,13 +725,16 @@ export default function ApprovalsPage() {
                       </CardHeader>
 
                       <CardContent className="space-y-4">
-                        <div className="rounded-xl border border-border bg-secondary/35 p-3.5 space-y-2">
+                        <div className="space-y-2 rounded-xl border border-border bg-secondary/35 p-3.5">
                           <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
                             Caption Sequence
                           </div>
                           {itemDetail.variation?.caption_sequence.map((seg) => (
-                            <div key={seg.order} className="flex flex-col gap-0.5 sm:flex-row sm:gap-3 text-sm">
-                              <span className="font-mono text-[11px] text-muted-foreground shrink-0">
+                            <div
+                              key={seg.order}
+                              className="flex flex-col gap-0.5 text-sm sm:flex-row sm:gap-3"
+                            >
+                              <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
                                 {seg.start_seconds.toFixed(1)}s–{seg.end_seconds.toFixed(1)}s
                               </span>
                               <span>{seg.text}</span>
@@ -952,71 +765,8 @@ export default function ApprovalsPage() {
                               </div>
                             ))}
                           </div>
-                        ) : itemDetail.state === "approved" && canContribute ? (
-                          <div className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="font-display text-sm font-semibold text-emerald-900">
-                                Ready for MP4 Rendering
-                              </span>
-                              {renderQuota && renderQuota.limit !== null ? (
-                                <span className="font-mono text-[11px] text-emerald-800">
-                                  {renderQuota.remaining} / {renderQuota.limit} exports remaining
-                                </span>
-                              ) : null}
-                            </div>
-                            <div className="grid gap-3 sm:grid-cols-2">
-                              <select
-                                aria-label="Select source demo video"
-                                value={renderSourceId}
-                                onChange={(e) => setRenderSourceId(e.target.value)}
-                                className="flex h-10 w-full rounded-lg border border-input bg-card px-3 text-sm"
-                              >
-                                <option value="">Select source demo video...</option>
-                                {demoVideos.map((v) => (
-                                  <option key={v.id} value={v.id}>
-                                    {v.original_filename}
-                                  </option>
-                                ))}
-                              </select>
-                              <select
-                                aria-label="Select output aspect ratio"
-                                value={renderRatio}
-                                onChange={(e) => setRenderRatio(e.target.value as AspectRatio)}
-                                className="flex h-10 w-full rounded-lg border border-input bg-card px-3 text-sm"
-                              >
-                                {ASPECT_RATIO_OPTIONS.map((opt) => (
-                                  <option key={opt.value} value={opt.value}>
-                                    {opt.label}
-                                  </option>
-                                ))}
-                              </select>
-                            </div>
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <Link
-                                href="/library"
-                                className="text-xs font-medium text-emerald-900 underline underline-offset-4"
-                              >
-                                View render queue &amp; exports →
-                              </Link>
-                              <Button
-                                variant="accent"
-                                onClick={() => void handleStartRender()}
-                                disabled={
-                                  queueingRender ||
-                                  !renderSourceId ||
-                                  (renderQuota?.remaining === 0)
-                                }
-                              >
-                                {queueingRender ? (
-                                  <Loader2 className="h-4 w-4 animate-spin" />
-                                ) : null}
-                                Start MP4 Render
-                              </Button>
-                            </div>
-                          </div>
                         ) : null}
 
-                        {/* Decision Panel */}
                         {itemDetail.state === "pending_review" && canReview ? (
                           <div className="space-y-4 rounded-2xl border border-border bg-card p-4">
                             <div className="font-display text-sm font-semibold">
@@ -1064,133 +814,9 @@ export default function ApprovalsPage() {
                                     value={overrideReason}
                                     onChange={(e) => setOverrideReason(e.target.value)}
                                   />
-                                ) : itemDetail.state === "approved" && canContribute ? (
-                          <div className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="font-display text-sm font-semibold text-emerald-900">
-                                Ready for MP4 Rendering
-                              </span>
-                              {renderQuota && renderQuota.limit !== null ? (
-                                <span className="font-mono text-[11px] text-emerald-800">
-                                  {renderQuota.remaining} / {renderQuota.limit} exports remaining
-                                </span>
-                              ) : null}
-                            </div>
-                            <div className="grid gap-3 sm:grid-cols-2">
-                              <select
-                                aria-label="Select source demo video"
-                                value={renderSourceId}
-                                onChange={(e) => setRenderSourceId(e.target.value)}
-                                className="flex h-10 w-full rounded-lg border border-input bg-card px-3 text-sm"
-                              >
-                                <option value="">Select source demo video...</option>
-                                {demoVideos.map((v) => (
-                                  <option key={v.id} value={v.id}>
-                                    {v.original_filename}
-                                  </option>
-                                ))}
-                              </select>
-                              <select
-                                aria-label="Select output aspect ratio"
-                                value={renderRatio}
-                                onChange={(e) => setRenderRatio(e.target.value as AspectRatio)}
-                                className="flex h-10 w-full rounded-lg border border-input bg-card px-3 text-sm"
-                              >
-                                {ASPECT_RATIO_OPTIONS.map((opt) => (
-                                  <option key={opt.value} value={opt.value}>
-                                    {opt.label}
-                                  </option>
-                                ))}
-                              </select>
-                            </div>
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <Link
-                                href="/library"
-                                className="text-xs font-medium text-emerald-900 underline underline-offset-4"
-                              >
-                                View render queue &amp; exports →
-                              </Link>
-                              <Button
-                                variant="accent"
-                                onClick={() => void handleStartRender()}
-                                disabled={
-                                  queueingRender ||
-                                  !renderSourceId ||
-                                  (renderQuota?.remaining === 0)
-                                }
-                              >
-                                {queueingRender ? (
-                                  <Loader2 className="h-4 w-4 animate-spin" />
                                 ) : null}
-                                Start MP4 Render
-                              </Button>
-                            </div>
-                          </div>
-                        ) : null}
                               </div>
-                            ) : itemDetail.state === "approved" && canContribute ? (
-                          <div className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="font-display text-sm font-semibold text-emerald-900">
-                                Ready for MP4 Rendering
-                              </span>
-                              {renderQuota && renderQuota.limit !== null ? (
-                                <span className="font-mono text-[11px] text-emerald-800">
-                                  {renderQuota.remaining} / {renderQuota.limit} exports remaining
-                                </span>
-                              ) : null}
-                            </div>
-                            <div className="grid gap-3 sm:grid-cols-2">
-                              <select
-                                aria-label="Select source demo video"
-                                value={renderSourceId}
-                                onChange={(e) => setRenderSourceId(e.target.value)}
-                                className="flex h-10 w-full rounded-lg border border-input bg-card px-3 text-sm"
-                              >
-                                <option value="">Select source demo video...</option>
-                                {demoVideos.map((v) => (
-                                  <option key={v.id} value={v.id}>
-                                    {v.original_filename}
-                                  </option>
-                                ))}
-                              </select>
-                              <select
-                                aria-label="Select output aspect ratio"
-                                value={renderRatio}
-                                onChange={(e) => setRenderRatio(e.target.value as AspectRatio)}
-                                className="flex h-10 w-full rounded-lg border border-input bg-card px-3 text-sm"
-                              >
-                                {ASPECT_RATIO_OPTIONS.map((opt) => (
-                                  <option key={opt.value} value={opt.value}>
-                                    {opt.label}
-                                  </option>
-                                ))}
-                              </select>
-                            </div>
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <Link
-                                href="/library"
-                                className="text-xs font-medium text-emerald-900 underline underline-offset-4"
-                              >
-                                View render queue &amp; exports →
-                              </Link>
-                              <Button
-                                variant="accent"
-                                onClick={() => void handleStartRender()}
-                                disabled={
-                                  queueingRender ||
-                                  !renderSourceId ||
-                                  (renderQuota?.remaining === 0)
-                                }
-                              >
-                                {queueingRender ? (
-                                  <Loader2 className="h-4 w-4 animate-spin" />
-                                ) : null}
-                                Start MP4 Render
-                              </Button>
-                            </div>
-                          </div>
-                        ) : null}
+                            ) : null}
 
                             <div className="grid gap-3 sm:grid-cols-4">
                               <div className="sm:col-span-3">
@@ -1323,7 +949,7 @@ export default function ApprovalsPage() {
                                 disabled={
                                   queueingRender ||
                                   !renderSourceId ||
-                                  (renderQuota?.remaining === 0)
+                                  renderQuota?.remaining === 0
                                 }
                               >
                                 {queueingRender ? (
@@ -1337,7 +963,6 @@ export default function ApprovalsPage() {
                       </CardContent>
                     </Card>
 
-                    {/* Comments */}
                     <Card>
                       <CardHeader>
                         <CardTitle className="flex items-center gap-2 text-base">
@@ -1365,69 +990,7 @@ export default function ApprovalsPage() {
                                     </Badge>
                                     {c.timestamp_seconds !== null ? (
                                       <span>@{c.timestamp_seconds.toFixed(1)}s</span>
-                                    ) : itemDetail.state === "approved" && canContribute ? (
-                          <div className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="font-display text-sm font-semibold text-emerald-900">
-                                Ready for MP4 Rendering
-                              </span>
-                              {renderQuota && renderQuota.limit !== null ? (
-                                <span className="font-mono text-[11px] text-emerald-800">
-                                  {renderQuota.remaining} / {renderQuota.limit} exports remaining
-                                </span>
-                              ) : null}
-                            </div>
-                            <div className="grid gap-3 sm:grid-cols-2">
-                              <select
-                                aria-label="Select source demo video"
-                                value={renderSourceId}
-                                onChange={(e) => setRenderSourceId(e.target.value)}
-                                className="flex h-10 w-full rounded-lg border border-input bg-card px-3 text-sm"
-                              >
-                                <option value="">Select source demo video...</option>
-                                {demoVideos.map((v) => (
-                                  <option key={v.id} value={v.id}>
-                                    {v.original_filename}
-                                  </option>
-                                ))}
-                              </select>
-                              <select
-                                aria-label="Select output aspect ratio"
-                                value={renderRatio}
-                                onChange={(e) => setRenderRatio(e.target.value as AspectRatio)}
-                                className="flex h-10 w-full rounded-lg border border-input bg-card px-3 text-sm"
-                              >
-                                {ASPECT_RATIO_OPTIONS.map((opt) => (
-                                  <option key={opt.value} value={opt.value}>
-                                    {opt.label}
-                                  </option>
-                                ))}
-                              </select>
-                            </div>
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <Link
-                                href="/library"
-                                className="text-xs font-medium text-emerald-900 underline underline-offset-4"
-                              >
-                                View render queue &amp; exports →
-                              </Link>
-                              <Button
-                                variant="accent"
-                                onClick={() => void handleStartRender()}
-                                disabled={
-                                  queueingRender ||
-                                  !renderSourceId ||
-                                  (renderQuota?.remaining === 0)
-                                }
-                              >
-                                {queueingRender ? (
-                                  <Loader2 className="h-4 w-4 animate-spin" />
-                                ) : null}
-                                Start MP4 Render
-                              </Button>
-                            </div>
-                          </div>
-                        ) : null}
+                                    ) : null}
                                   </div>
                                 </div>
                                 <p className="mt-1.5 text-sm text-foreground">{c.body}</p>
@@ -1458,73 +1021,10 @@ export default function ApprovalsPage() {
                               Add comment
                             </Button>
                           </form>
-                        ) : itemDetail.state === "approved" && canContribute ? (
-                          <div className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="font-display text-sm font-semibold text-emerald-900">
-                                Ready for MP4 Rendering
-                              </span>
-                              {renderQuota && renderQuota.limit !== null ? (
-                                <span className="font-mono text-[11px] text-emerald-800">
-                                  {renderQuota.remaining} / {renderQuota.limit} exports remaining
-                                </span>
-                              ) : null}
-                            </div>
-                            <div className="grid gap-3 sm:grid-cols-2">
-                              <select
-                                aria-label="Select source demo video"
-                                value={renderSourceId}
-                                onChange={(e) => setRenderSourceId(e.target.value)}
-                                className="flex h-10 w-full rounded-lg border border-input bg-card px-3 text-sm"
-                              >
-                                <option value="">Select source demo video...</option>
-                                {demoVideos.map((v) => (
-                                  <option key={v.id} value={v.id}>
-                                    {v.original_filename}
-                                  </option>
-                                ))}
-                              </select>
-                              <select
-                                aria-label="Select output aspect ratio"
-                                value={renderRatio}
-                                onChange={(e) => setRenderRatio(e.target.value as AspectRatio)}
-                                className="flex h-10 w-full rounded-lg border border-input bg-card px-3 text-sm"
-                              >
-                                {ASPECT_RATIO_OPTIONS.map((opt) => (
-                                  <option key={opt.value} value={opt.value}>
-                                    {opt.label}
-                                  </option>
-                                ))}
-                              </select>
-                            </div>
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <Link
-                                href="/library"
-                                className="text-xs font-medium text-emerald-900 underline underline-offset-4"
-                              >
-                                View render queue &amp; exports →
-                              </Link>
-                              <Button
-                                variant="accent"
-                                onClick={() => void handleStartRender()}
-                                disabled={
-                                  queueingRender ||
-                                  !renderSourceId ||
-                                  (renderQuota?.remaining === 0)
-                                }
-                              >
-                                {queueingRender ? (
-                                  <Loader2 className="h-4 w-4 animate-spin" />
-                                ) : null}
-                                Start MP4 Render
-                              </Button>
-                            </div>
-                          </div>
                         ) : null}
                       </CardContent>
                     </Card>
 
-                    {/* Audit History */}
                     <Card>
                       <CardHeader>
                         <CardTitle className="flex items-center gap-2 text-base">
@@ -1546,137 +1046,13 @@ export default function ApprovalsPage() {
                                 <span className="ml-2 font-mono text-[10px] text-muted-foreground">
                                   {evt.from_state || "new"} → {evt.to_state || "—"}
                                 </span>
-                              ) : itemDetail.state === "approved" && canContribute ? (
-                          <div className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="font-display text-sm font-semibold text-emerald-900">
-                                Ready for MP4 Rendering
-                              </span>
-                              {renderQuota && renderQuota.limit !== null ? (
-                                <span className="font-mono text-[11px] text-emerald-800">
-                                  {renderQuota.remaining} / {renderQuota.limit} exports remaining
-                                </span>
                               ) : null}
-                            </div>
-                            <div className="grid gap-3 sm:grid-cols-2">
-                              <select
-                                aria-label="Select source demo video"
-                                value={renderSourceId}
-                                onChange={(e) => setRenderSourceId(e.target.value)}
-                                className="flex h-10 w-full rounded-lg border border-input bg-card px-3 text-sm"
-                              >
-                                <option value="">Select source demo video...</option>
-                                {demoVideos.map((v) => (
-                                  <option key={v.id} value={v.id}>
-                                    {v.original_filename}
-                                  </option>
-                                ))}
-                              </select>
-                              <select
-                                aria-label="Select output aspect ratio"
-                                value={renderRatio}
-                                onChange={(e) => setRenderRatio(e.target.value as AspectRatio)}
-                                className="flex h-10 w-full rounded-lg border border-input bg-card px-3 text-sm"
-                              >
-                                {ASPECT_RATIO_OPTIONS.map((opt) => (
-                                  <option key={opt.value} value={opt.value}>
-                                    {opt.label}
-                                  </option>
-                                ))}
-                              </select>
-                            </div>
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <Link
-                                href="/library"
-                                className="text-xs font-medium text-emerald-900 underline underline-offset-4"
-                              >
-                                View render queue &amp; exports →
-                              </Link>
-                              <Button
-                                variant="accent"
-                                onClick={() => void handleStartRender()}
-                                disabled={
-                                  queueingRender ||
-                                  !renderSourceId ||
-                                  (renderQuota?.remaining === 0)
-                                }
-                              >
-                                {queueingRender ? (
-                                  <Loader2 className="h-4 w-4 animate-spin" />
-                                ) : null}
-                                Start MP4 Render
-                              </Button>
-                            </div>
-                          </div>
-                        ) : null}
                               <span className="ml-2 text-muted-foreground">
                                 by {evt.actor?.full_name || "user"}
                               </span>
                               {evt.reason ? (
                                 <p className="mt-0.5 text-muted-foreground">{evt.reason}</p>
-                              ) : itemDetail.state === "approved" && canContribute ? (
-                          <div className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="font-display text-sm font-semibold text-emerald-900">
-                                Ready for MP4 Rendering
-                              </span>
-                              {renderQuota && renderQuota.limit !== null ? (
-                                <span className="font-mono text-[11px] text-emerald-800">
-                                  {renderQuota.remaining} / {renderQuota.limit} exports remaining
-                                </span>
                               ) : null}
-                            </div>
-                            <div className="grid gap-3 sm:grid-cols-2">
-                              <select
-                                aria-label="Select source demo video"
-                                value={renderSourceId}
-                                onChange={(e) => setRenderSourceId(e.target.value)}
-                                className="flex h-10 w-full rounded-lg border border-input bg-card px-3 text-sm"
-                              >
-                                <option value="">Select source demo video...</option>
-                                {demoVideos.map((v) => (
-                                  <option key={v.id} value={v.id}>
-                                    {v.original_filename}
-                                  </option>
-                                ))}
-                              </select>
-                              <select
-                                aria-label="Select output aspect ratio"
-                                value={renderRatio}
-                                onChange={(e) => setRenderRatio(e.target.value as AspectRatio)}
-                                className="flex h-10 w-full rounded-lg border border-input bg-card px-3 text-sm"
-                              >
-                                {ASPECT_RATIO_OPTIONS.map((opt) => (
-                                  <option key={opt.value} value={opt.value}>
-                                    {opt.label}
-                                  </option>
-                                ))}
-                              </select>
-                            </div>
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <Link
-                                href="/library"
-                                className="text-xs font-medium text-emerald-900 underline underline-offset-4"
-                              >
-                                View render queue &amp; exports →
-                              </Link>
-                              <Button
-                                variant="accent"
-                                onClick={() => void handleStartRender()}
-                                disabled={
-                                  queueingRender ||
-                                  !renderSourceId ||
-                                  (renderQuota?.remaining === 0)
-                                }
-                              >
-                                {queueingRender ? (
-                                  <Loader2 className="h-4 w-4 animate-spin" />
-                                ) : null}
-                                Start MP4 Render
-                              </Button>
-                            </div>
-                          </div>
-                        ) : null}
                             </div>
                             <span className="font-mono text-[10px] text-muted-foreground">
                               {new Date(evt.created_at).toLocaleString()}

@@ -4,7 +4,8 @@ export type MediaType =
   | "product_demo_video"
   | "product_packshot_image"
   | "brand_logo"
-  | "supporting_asset";
+  | "supporting_asset"
+  | "exported_video";
 
 export type UploadStatus = "pending" | "uploaded" | "failed";
 export type UsageRightsStatus = "unconfirmed" | "merchant_confirmed";

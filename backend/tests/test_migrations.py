@@ -40,6 +40,9 @@ def test_alembic_upgrade_downgrade_upgrade_cycle() -> None:
         "approval_items",
         "review_comments",
         "approval_history_events",
+        "render_jobs",
+        "export_records",
+        "usage_ledger_entries",
     }.issubset(tables)
 
     # Verify key unique constraints / indexes exist on PostgreSQL
