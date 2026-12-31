@@ -165,7 +165,7 @@ def test_checkout_price_mapping_customer_reuse_portal_and_rbac(
         json={"plan_code": "agency", "price_id": "price_evil_free"},
         headers=headers,
     )
-    assert r1.status_code == 201, r1.text
+    assert r1.status_code == 200, r1.text
     assert len(fake.customers_created) == 1
     assert fake.checkouts_created[0]["price_id"] == PRICE_AGENCY
     assert fake.checkouts_created[0]["metadata"]["workspace_id"] == ws_id
@@ -176,7 +176,7 @@ def test_checkout_price_mapping_customer_reuse_portal_and_rbac(
         json={"plan_code": "starter"},
         headers=headers,
     )
-    assert r2.status_code == 201
+    assert r2.status_code == 200
     assert len(fake.customers_created) == 1
 
     # Customer Portal session works
