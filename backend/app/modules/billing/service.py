@@ -507,7 +507,8 @@ class BillingService:
         ):
             return (
                 f"Ignored out-of-order event {event_id} "
-                f"(event={event_created_at.isoformat()} < last={existing.last_event_created_at.isoformat()})."
+                f"(event={event_created_at.isoformat()} "
+                f"< last={existing.last_event_created_at.isoformat()})."
             )
 
         if existing is None:
@@ -670,7 +671,10 @@ class BillingService:
                     status_label = "processed"
                     proc_status = WebhookProcessingStatus.PROCESSED.value
                 else:
-                    summary = "Checkout completed without subscription ID; awaiting subscription event."
+                    summary = (
+                        "Checkout completed without subscription ID; "
+                        "awaiting subscription event."
+                    )
             elif event_type in {
                 "customer.subscription.created",
                 "customer.subscription.updated",
@@ -725,7 +729,9 @@ class BillingService:
                         "(grace period active, no data deleted)."
                     )
                 else:
-                    summary = "Payment failure recorded without overriding newer subscription state."
+                    summary = (
+                        "Payment failure recorded without overriding newer subscription state."
+                    )
                 status_label = "processed"
                 proc_status = WebhookProcessingStatus.PROCESSED.value
 

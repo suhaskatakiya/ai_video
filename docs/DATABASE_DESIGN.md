@@ -1,6 +1,6 @@
 # FrameTest AI — Database Design
 
-> **Phase 6 Status:** Migrations `20261229_0001` (auth/workspaces), `20261229_0002` (brands/products/media), `20261230_0003` (creative briefs/runs/variations), `20261230_0004` (`approval_queues`, `approval_items`, `review_comments`, `approval_history_events`), AND `20261230_0005` (`render_jobs`, `export_records`, `usage_ledger_entries`) are implemented in SQLAlchemy 2.0 and verified on PostgreSQL 17.4. Remaining billing/analytics tables are planned for Phase 7.
+> **Phase 7 Status:** All migrations `20261229_0001` through `20261231_0006` (including `billing_customers`, `subscriptions`, `stripe_webhook_events`, `analytics_imports`, and `variation_metric_snapshots`) are implemented in SQLAlchemy 2.0 and verified on PostgreSQL 17.4.
 
 ## 1. Multi-Tenancy Strategy
 
@@ -66,9 +66,13 @@ erDiagram
 - **`export_records`:** Completed MP4 delivery records linking `render_job_id` (unique) and `output_media_id` with `export_format`, `aspect_ratio`, `width`, `height`, `file_size`, `duration_seconds`, `sha256_checksum`, and `billing_period_month`.
 - **`usage_ledger_entries`:** Append-only double-entry export quota ledger (`captioned_export_reserved = +1`, `captioned_export_committed = 0`, `captioned_export_released = -1`) indexed by `(workspace_id, billing_period_month)`.
 
-## 4. Planned Domain Tables (Phase 7)
+## 4. Phase 7 Billing & Analytics Tables (`20261231_0006`)
 
-- **Phase 7 (Billing & Analytics):** `plans`, `subscriptions`, `variation_metric_snapshots`
+- **`billing_customers`:** Unique 1:1 mapping of `workspace_id` → `stripe_customer_id`.
+- **`subscriptions`:** Authoritative Stripe subscription state (`plan_code`, `status`, `billing_interval`, billing period timestamps, `cancel_at_period_end`, `last_event_created_at`, `last_event_id`).
+- **`stripe_webhook_events`:** Unique `stripe_event_id` idempotency table recording `event_type`, `processing_status`, `workspace_id`, and summary.
+- **`analytics_imports`:** Audit log of Meta Ads Manager CSV uploads (`file_sha256`, `currency`, `status`, row counts, `column_mapping`, `row_errors`).
+- **`variation_metric_snapshots`:** Raw imported metrics (`Numeric(14,4)` spend/conversion_value, nullable optional ints) linked to workspace, brand, product, brief, variation, and optional export with unique `(workspace_id, dedupe_key)`.
 
 ---
 

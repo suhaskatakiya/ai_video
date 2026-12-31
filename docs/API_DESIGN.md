@@ -92,10 +92,25 @@
 | `GET` | `/api/v1/exports/{export_id}` | Member | Retrieve export details & preview URL |
 | `GET` | `/api/v1/exports/{export_id}/download` | Member | Generate short-lived presigned MP4 download URL |
 
----
+### Billing & Stripe Subscriptions (Phase 7 Active)
+| Method | Path | Auth / RBAC | Purpose |
+| --- | --- | --- | --- |
+| `GET` | `/api/v1/billing/plans` | Public | Starter & Agency commercial offer definitions |
+| `GET` | `/api/v1/billing/summary` | Member | Current plan, Stripe subscription status, entitlement state, and live usage |
+| `POST` | `/api/v1/billing/checkout` | `OWNER`/`ADMIN` | Create Stripe Checkout session from server-side Price ID |
+| `POST` | `/api/v1/billing/portal` | `OWNER`/`ADMIN` | Create Stripe Customer Portal session |
+| `POST` | `/api/v1/billing/webhook` | Stripe Signature | Idempotent, out-of-order-safe webhook processor |
 
-## 3. Planned Domain Endpoints (Phase 7)
-
-| Phase | Domain Prefix | Key Operations |
-| --- | --- | --- |
-| Phase 7 | `/api/v1/analytics`, `/billing` | Campaign comparisons, Stripe checkout & webhooks |
+### Creative Performance Analytics (Phase 7 Active)
+| Method | Path | Auth / RBAC | Purpose |
+| --- | --- | --- | --- |
+| `GET` | `/api/v1/analytics/overview` | Member | Workspace totals and zero-denominator-safe KPIs (`?start_date=&end_date=`) |
+| `GET` | `/api/v1/analytics/variations` | Member | Paginated variation performance metrics |
+| `GET` | `/api/v1/analytics/variations/{variation_id}` | Member | Raw snapshots + derived KPIs for one variation |
+| `GET` | `/api/v1/analytics/products/{product_id}` | Member | Product-level aggregate performance |
+| `GET` | `/api/v1/analytics/creative-comparison` | Member | Opening comparison + deterministic evidence insights |
+| `GET` | `/api/v1/analytics/mappable-variations` | Member | Variations & exports available for explicit CSV row mapping |
+| `POST` | `/api/v1/analytics/imports/preview` | `OWNER`/`ADMIN`/`EDITOR` | Parse CSV headers, suggest Meta column mappings, sample rows |
+| `POST` | `/api/v1/analytics/imports` | `OWNER`/`ADMIN`/`EDITOR` | Validate and import Meta Ads Manager CSV with deduplication |
+| `GET` | `/api/v1/analytics/imports` | Member | List import batches and row error counts |
+| `GET` | `/api/v1/analytics/imports/{import_id}` | Member | Inspect import batch details and row-level errors |

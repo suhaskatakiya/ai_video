@@ -118,6 +118,19 @@ This guide explains the responsibility of every directory and important file in 
 - `VIDEO_RENDERING_ARCHITECTURE.md` *(added in Phase 6)*
 - `RENDER_WORKER_SETUP.md` *(added in Phase 6)*
 - `EXPORT_AND_USAGE_SYSTEM.md` *(added in Phase 6)*
+- `STRIPE_BILLING_SETUP.md` *(added in Phase 7)*
+- `ANALYTICS_AND_META_CSV_IMPORT.md` *(added in Phase 7)*
+- `PRODUCTION_DEPLOYMENT.md` *(added in Phase 7)*
+- `PRODUCTION_SECURITY_CHECKLIST.md` *(added in Phase 7)*
+
+## Phase 7 Additions
+
+- `backend/alembic/versions/20261231_0006_phase7_billing_analytics.py` — Additive migration for `billing_customers`, `subscriptions`, `stripe_webhook_events`, `analytics_imports`, and `variation_metric_snapshots`.
+- `backend/app/modules/billing/{models,schemas,stripe_client,service,router}.py` — Official Stripe SDK adapter, Checkout, Customer Portal, signature-verified idempotent webhooks, out-of-order protection, and entitlement sync.
+- `backend/app/modules/analytics/{models,schemas,csv_parser,service,router}.py` — Meta Ads Manager CSV parser/preview, explicit variation mapping, deduplication, exact Decimal aggregation, safe KPIs, and evidence-based insights.
+- `backend/Dockerfile`, `backend/Dockerfile.worker`, `frontend/Dockerfile`, updated `docker-compose.yml` — Non-root production container definitions and integrated local stack (Postgres 17, MinIO, API, worker, frontend).
+- `backend/tests/{test_billing_integration,test_analytics_integration}.py` — Comprehensive Phase 7 billing, webhook, analytics, CSV, and isolation tests.
+- `frontend/src/lib/{billing,analytics}.ts`, updated `settings/page.tsx` and `analytics/page.tsx` — Live Stripe billing panel and Meta CSV analytics dashboard.
 
 ## Phase 6 Additions
 

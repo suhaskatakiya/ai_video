@@ -1,0 +1,62 @@
+# FrameTest AI — Independent Remotion + FFmpeg + Chromium Render Worker Image
+# Build context MUST be the repository root (.) so both backend/ and video-engine/ are included.
+FROM python:3.13-slim AS worker
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    VIDEO_ENGINE_DIR=/app/video-engine \
+    VIDEO_ENGINE_BROWSER_EXECUTABLE=/usr/bin/chromium \
+    FFMPEG_PATH=/usr/bin/ffmpeg \
+    FFPROBE_PATH=/usr/bin/ffprobe \
+    VIDEO_ENGINE_TMP_DIR=/tmp/frametest-renders
+
+WORKDIR /app
+
+# System dependencies: Node.js 20, Chromium, FFmpeg/FFprobe, and fonts required by Remotion
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    gnupg \
+    ffmpeg \
+    chromium \
+    fonts-liberation \
+    fonts-dejavu-core \
+    libnss3 \
+    libatk-bridge2.0-0 \
+    libdrm2 \
+    libxkbcommon0 \
+    libgbm1 \
+    libasound2 \
+    && curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
+    && apt-get install -y --no-install-recommends nodejs \
+    && corepack enable \
+    && rm -rf /var/lib/apt/lists/*
+
+# Backend Python dependencies
+COPY backend/requirements.txt /app/backend/requirements.txt
+RUN pip install --upgrade pip && pip install -r /app/backend/requirements.txt
+
+# Video engine Node dependencies
+COPY video-engine/package.json video-engine/pnpm-lock.yaml* /app/video-engine/
+WORKDIR /app/video-engine
+RUN corepack prepare pnpm@9.15.4 --activate && pnpm install --frozen-lockfile || pnpm install
+
+# Copy application source
+COPY backend/app /app/backend/app
+COPY backend/alembic.ini /app/backend/alembic.ini
+COPY backend/alembic /app/backend/alembic
+COPY video-engine /app/video-engine
+
+RUN groupadd --system workeruser && useradd --system --gid workeruser --create-home workeruser \
+    && mkdir -p /tmp/frametest-renders /app/video-engine/out \
+    && chown -R workeruser:workeruser /app /tmp/frametest-renders
+
+USER workeruser
+WORKDIR /app/backend
+
+# Lightweight liveness probe confirming Python worker module and binaries exist
+HEALTHCHECK --interval=60s --timeout=10s --start-period=20s --retries=3 \
+    CMD python -c "import shutil; assert shutil.which('ffmpeg') and shutil.which('chromium')" || exit 1
+
+CMD ["python", "-m", "app.modules.video_rendering.worker"]

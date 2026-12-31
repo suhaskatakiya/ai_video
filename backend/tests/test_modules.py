@@ -14,8 +14,8 @@ EXPECTED_MODULES = [
     ("video-rendering", "video_rendering", "active"),
     ("approvals", "approvals", "active"),
     ("exports", "exports", "active"),
-    ("analytics", "analytics", "scaffolded"),
-    ("billing", "billing", "scaffolded"),
+    ("analytics", "analytics", "active"),
+    ("billing", "billing", "active"),
 ]
 
 

@@ -127,7 +127,9 @@ def parse_date_value(raw: str | None) -> date | None:
     raise ValueError(f"Invalid date '{text}'. Expected YYYY-MM-DD.")
 
 
-def parse_decimal_value(raw: str | None, *, field_name: str, required: bool = False) -> Decimal | None:
+def parse_decimal_value(
+    raw: str | None, *, field_name: str, required: bool = False
+) -> Decimal | None:
     if raw is None or raw.strip() == "":
         if required:
             raise ValueError(f"Missing required decimal field '{field_name}'.")
