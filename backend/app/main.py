@@ -21,6 +21,10 @@ logger = logging.getLogger(__name__)
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     """Startup and shutdown hooks."""
     settings = get_settings()
+    prod_errors = settings.validate_production_settings()
+    if prod_errors:
+        joined = "; ".join(prod_errors)
+        raise RuntimeError(f"Unsafe production configuration: {joined}")
     logger.info(
         "Starting %s v%s (env=%s, api_prefix=%s)",
         settings.app_name,

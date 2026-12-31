@@ -2,6 +2,7 @@
 
 from app.db.base import Base
 from app.modules.ai.models import AdVariation, AIGenerationRun, CreativeBrief
+from app.modules.analytics.models import AnalyticsImport, VariationMetricSnapshot
 from app.modules.approvals.models import (
     ApprovalHistoryEvent,
     ApprovalItem,
@@ -10,6 +11,7 @@ from app.modules.approvals.models import (
 )
 from app.modules.assets.models import MediaAsset
 from app.modules.auth.models import RefreshToken
+from app.modules.billing.models import BillingCustomer, StripeWebhookEvent, Subscription
 from app.modules.brands.models import Brand
 from app.modules.exports.models import ExportRecord, UsageLedgerEntry
 from app.modules.products.models import Product
@@ -36,4 +38,9 @@ __all__ = [
     "RenderJob",
     "ExportRecord",
     "UsageLedgerEntry",
+    "BillingCustomer",
+    "Subscription",
+    "StripeWebhookEvent",
+    "AnalyticsImport",
+    "VariationMetricSnapshot",
 ]
