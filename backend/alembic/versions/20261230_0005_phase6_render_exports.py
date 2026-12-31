@@ -66,7 +66,10 @@ def upgrade() -> None:
             "aspect_ratio IN ('9:16', '4:5', '1:1', '16:9')",
             name="ck_render_jobs_aspect_ratio",
         ),
-        sa.CheckConstraint("progress >= 0 AND progress <= 100", name="ck_render_jobs_progress_range"),
+        sa.CheckConstraint(
+            "progress >= 0 AND progress <= 100",
+            name="ck_render_jobs_progress_range",
+        ),
         sa.ForeignKeyConstraint(["approval_item_id"], ["approval_items.id"], ondelete="RESTRICT"),
         sa.ForeignKeyConstraint(["brand_id"], ["brands.id"], ondelete="RESTRICT"),
         sa.ForeignKeyConstraint(["creative_brief_id"], ["creative_briefs.id"], ondelete="RESTRICT"),
@@ -77,7 +80,11 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["variation_id"], ["ad_variations.id"], ondelete="RESTRICT"),
         sa.ForeignKeyConstraint(["workspace_id"], ["workspaces.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
-        sa.UniqueConstraint("workspace_id", "idempotency_key", name="uq_render_jobs_ws_idempotency"),
+        sa.UniqueConstraint(
+            "workspace_id",
+            "idempotency_key",
+            name="uq_render_jobs_ws_idempotency",
+        ),
     )
     op.create_index("ix_render_jobs_workspace_id", "render_jobs", ["workspace_id"], unique=False)
     op.create_index("ix_render_jobs_brand_id", "render_jobs", ["brand_id"], unique=False)

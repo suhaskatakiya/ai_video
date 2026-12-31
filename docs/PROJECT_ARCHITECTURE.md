@@ -59,7 +59,7 @@ Each subsystem (`frontend`, `backend`, `video-engine`) maintains its own depende
 
 ## 4. Architectural Style
 
-- **Backend:** Modular monolith organized under `backend/app/modules/<domain>/` with explicit boundaries (`router.py`, `schemas.py`, `models.py`, `service.py`). Phases 2–5 activate `auth`, `users`, `workspaces`, `brands`, `products`, `assets`, `ai`, and `approvals` on **PostgreSQL 17** with Argon2id auth, S3 presigned uploads, grounded Gemini creative generation, deterministic claim validation, and human authenticity approval queues (1 Starter / 5 Agency).
+- **Backend:** Modular monolith organized under `backend/app/modules/<domain>/` with explicit boundaries (`router.py`, `schemas.py`, `models.py`, `service.py`). Phases 2–6 activate `auth`, `users`, `workspaces`, `brands`, `products`, `assets`, `ai`, `approvals`, `video_rendering`, and `exports` on **PostgreSQL 17** with Argon2id auth, S3 presigned uploads, grounded Gemini creative generation, deterministic claim validation, human authenticity approval queues (1 Starter / 5 Agency), and an approval-gated Remotion + FFmpeg MP4 rendering pipeline (12 exports/month Starter).
 - **Multi-Tenancy:** Every tenant-owned entity enforces `workspace_id` ownership and membership checks via `get_current_workspace` and `require_workspace_role` (`OWNER`, `ADMIN`, `EDITOR`, `VIEWER`). Non-members receive `404` to prevent cross-tenant IDOR enumeration.
 - **External Service Abstractions:**
   - `ObjectStorageProvider` (`app/core/storage.py`) abstracts S3-compatible providers (AWS S3, Cloudflare R2, MinIO).

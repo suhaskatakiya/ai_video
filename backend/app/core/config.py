@@ -103,9 +103,18 @@ class Settings(BaseSettings):
     ffmpeg_path: str = "ffmpeg"
     ffprobe_path: str = "ffprobe"
 
-    # Billing (activated in Phase 7)
+    # Billing (Phase 7 — Stripe)
     stripe_secret_key: str = ""
     stripe_webhook_secret: str = ""
+    stripe_starter_price_id: str = ""
+    stripe_agency_price_id: str = ""
+    stripe_checkout_success_url: str = "http://localhost:3000/settings?billing=success"
+    stripe_checkout_cancel_url: str = "http://localhost:3000/settings?billing=cancel"
+    stripe_portal_return_url: str = "http://localhost:3000/settings"
+
+    # Worker Concurrency (Phase 7)
+    render_worker_concurrency: int = Field(default=1, ge=1, le=8)
+    render_worker_poll_interval_seconds: float = Field(default=2.0, ge=0.5, le=60.0)
 
     @field_validator("api_v1_prefix")
     @classmethod
@@ -145,6 +154,45 @@ class Settings(BaseSettings):
     @property
     def is_billing_configured(self) -> bool:
         return bool(self.stripe_secret_key.strip())
+
+    @property
+    def is_stripe_webhook_configured(self) -> bool:
+        return bool(self.stripe_webhook_secret.strip())
+
+    def price_id_for_plan(self, plan_code: str) -> str | None:
+        mapping = {
+            "starter": self.stripe_starter_price_id.strip(),
+            "agency": self.stripe_agency_price_id.strip(),
+        }
+        value = mapping.get(plan_code, "")
+        return value or None
+
+    def plan_code_for_price_id(self, price_id: str | None) -> str | None:
+        if not price_id:
+            return None
+        cleaned = price_id.strip()
+        if self.stripe_starter_price_id.strip() and cleaned == self.stripe_starter_price_id.strip():
+            return "starter"
+        if self.stripe_agency_price_id.strip() and cleaned == self.stripe_agency_price_id.strip():
+            return "agency"
+        return None
+
+    def validate_production_settings(self) -> list[str]:
+        """Return list of missing mandatory production settings (empty if safe)."""
+        if not self.is_production:
+            return []
+        errors: list[str] = []
+        if not self.is_auth_secret_configured:
+            errors.append("JWT_SECRET_KEY must be set to at least 32 characters in production.")
+        if not self.database_url.startswith("postgresql"):
+            errors.append("DATABASE_URL must target PostgreSQL in production.")
+        if "changeme" in self.database_url:
+            errors.append("DATABASE_URL must not use default placeholder credentials.")
+        if not self.auth_cookie_secure:
+            errors.append("AUTH_COOKIE_SECURE must be true in production.")
+        if not self.is_s3_configured:
+            errors.append("S3 storage credentials must be configured in production.")
+        return errors
 
     def integration_status(self, *, database_status: str = "unknown") -> dict[str, str]:
         """Honest readiness snapshot for external dependencies (never exposes secrets)."""

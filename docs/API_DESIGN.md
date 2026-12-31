@@ -78,14 +78,24 @@
 | `POST` | `/api/v1/approvals/items/{item_id}/comments` | `OWNER`/`ADMIN`/`EDITOR` | Add immutable timestamped review comment |
 | `GET` | `/api/v1/approvals/items/{item_id}/history` | Member | Chronological audit events and comments |
 
+### Video Rendering & MP4 Exports (Phase 6 Active)
+| Method | Path | Auth / RBAC | Purpose |
+| --- | --- | --- | --- |
+| `GET` | `/api/v1/renders/quota` | Member | Current monthly export usage, limit (`12` Starter / `null` Agency), and remaining |
+| `POST` | `/api/v1/renders` | `OWNER`/`ADMIN`/`EDITOR` | Approval-gated render creation with row-locked quota reservation & immutable manifest |
+| `GET` | `/api/v1/renders` | Member | List workspace render jobs (`?status=`) |
+| `GET` | `/api/v1/renders/{job_id}` | Member | Retrieve job status, progress, checksums, and manifest snapshot |
+| `POST` | `/api/v1/renders/{job_id}/retry` | `OWNER`/`ADMIN`/`EDITOR` | Retry a `failed` job without double-charging active reservations |
+| `POST` | `/api/v1/renders/{job_id}/cancel` | `OWNER`/`ADMIN`/`EDITOR` | Cancel `queued`/`processing` job and release reserved ledger unit |
+| `GET` | `/api/v1/exports` | Member | List completed MP4 exports (`?brand_id=&product_id=&aspect_ratio=`) |
+| `GET` | `/api/v1/exports/stats` | Member | Live dashboard statistics (total, monthly, remaining quota, active jobs) |
+| `GET` | `/api/v1/exports/{export_id}` | Member | Retrieve export details & preview URL |
+| `GET` | `/api/v1/exports/{export_id}/download` | Member | Generate short-lived presigned MP4 download URL |
+
 ---
 
-## 3. Planned Domain Endpoints (Phases 6–7)
+## 3. Planned Domain Endpoints (Phase 7)
 
 | Phase | Domain Prefix | Key Operations |
 | --- | --- | --- |
-| Phase 3 | `/api/v1/brands`, `/products`, `/assets` | Brand guardrails, product CRUD, S3 presigned uploads |
-| Phase 4 | `/api/v1/ai` | Creative briefs, grounded Gemini hook/caption/CTA generation |
-| Phase 5 | `/api/v1/approvals` | 1 Starter / 5 Agency review queues, timestamped comments |
-| Phase 6 | `/api/v1/video-rendering`, `/exports` | Remotion/FFmpeg render jobs, 12/mo MP4 export ledger |
 | Phase 7 | `/api/v1/analytics`, `/billing` | Campaign comparisons, Stripe checkout & webhooks |

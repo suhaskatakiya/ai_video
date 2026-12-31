@@ -88,7 +88,9 @@ async def create_render_job(
     )
 
 
-@renders_router.get("", response_model=list[RenderJobResponse], summary="List workspace render jobs")
+@renders_router.get(
+    "", response_model=list[RenderJobResponse], summary="List workspace render jobs"
+)
 async def list_render_jobs(
     job_status: RenderJobStatus | None = Query(default=None, alias="status"),
     context: WorkspaceContext = Depends(get_current_workspace),

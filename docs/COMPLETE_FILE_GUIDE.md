@@ -115,6 +115,20 @@ This guide explains the responsibility of every directory and important file in 
 - `AI_GENERATION_AND_CLAIM_VALIDATION.md` *(added in Phase 4)*
 - `APPROVAL_WORKFLOW.md` *(added in Phase 5)*
 - `REVIEW_AND_AUTHENTICITY_CHECKLIST.md` *(added in Phase 5)*
+- `VIDEO_RENDERING_ARCHITECTURE.md` *(added in Phase 6)*
+- `RENDER_WORKER_SETUP.md` *(added in Phase 6)*
+- `EXPORT_AND_USAGE_SYSTEM.md` *(added in Phase 6)*
+
+## Phase 6 Additions
+
+- `video-engine/src/components/{OpeningHookLayer,AuthenticDemoLayer,CaptionOverlayLayer,CtaOverlayLayer}.tsx` — Four isolated Remotion composition layers preserving original product footage.
+- `video-engine/src/compositions/ProductAdVariation.tsx`, `src/Root.tsx`, `src/entry.ts`, `src/render.ts` — Full Remotion + Zod + ephemeral Range server MP4 renderer CLI.
+- `backend/alembic/versions/20261230_0005_phase6_render_exports.py` — Additive migration updating `ck_media_assets_media_type` and adding `render_jobs`, `export_records`, and `usage_ledger_entries`.
+- `backend/app/modules/video_rendering/{fingerprint,models,schemas,runner,service,worker,router}.py` — Approval/fingerprint gate, row-locked quota reservation, `FOR UPDATE SKIP LOCKED` worker, stale-lock recovery, Remotion runner, and FFprobe inspector.
+- `backend/app/modules/exports/{models,schemas,service,router}.py` — Export records, append-only usage ledger, presigned MP4 downloads, and real dashboard stats.
+- `backend/tests/test_renders_exports_integration.py` — PostgreSQL tests for approval gate, tampering detection, 4 aspect ratios, Starter 12-export concurrency cap, Agency unlimited, retry/cancel ledger behavior, worker locking/recovery, upload failures, RBAC, and cross-workspace isolation.
+- `frontend/src/lib/renders.ts` — Typed render job, quota, export, and dashboard stats API client.
+- `frontend/src/app/(workspace)/{dashboard,library,approvals,projects}/page.tsx` — Live export stats, MP4 preview/download library, render queue controls, and approval-gated render triggers.
 
 ## Phase 5 Additions
 

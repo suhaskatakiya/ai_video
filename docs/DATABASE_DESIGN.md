@@ -1,6 +1,6 @@
 # FrameTest AI — Database Design
 
-> **Phase 5 Status:** Migrations `20261229_0001` (auth/workspaces), `20261229_0002` (brands/products/media), `20261230_0003` (creative briefs/runs/variations), AND `20261230_0004` (`approval_queues`, `approval_items`, `review_comments`, `approval_history_events`) are implemented in SQLAlchemy 2.0 and verified on PostgreSQL 17.4. Remaining tables are planned for Phases 6–7.
+> **Phase 6 Status:** Migrations `20261229_0001` (auth/workspaces), `20261229_0002` (brands/products/media), `20261230_0003` (creative briefs/runs/variations), `20261230_0004` (`approval_queues`, `approval_items`, `review_comments`, `approval_history_events`), AND `20261230_0005` (`render_jobs`, `export_records`, `usage_ledger_entries`) are implemented in SQLAlchemy 2.0 and verified on PostgreSQL 17.4. Remaining billing/analytics tables are planned for Phase 7.
 
 ## 1. Multi-Tenancy Strategy
 
@@ -59,17 +59,20 @@ erDiagram
 
 ---
 
-## 3. Planned Domain Tables (Phases 3–7)
+## 3. Phase 6 Rendering & Export Tables (`20261230_0005`)
 
-- **Phase 3 (Brand, Catalog & Media):** `brands`, `products`, `media_assets`
-- **Phase 4 (AI Creative):** `creative_briefs`, `ai_generation_runs`, `ad_variations`
-- **Phase 5 (Approvals):** `approval_queues` (1 Starter / 5 Agency), `approval_items`, `review_comments`
-- **Phase 6 (Rendering & Exports):** `render_jobs`, `export_records`, `usage_ledger_entries`
+- **`media_assets` constraint update:** `ck_media_assets_media_type` extended to permit `'exported_video'`.
+- **`render_jobs`:** Immutable `render_manifest` JSON snapshot, `status` (`queued`, `processing`, `completed`, `failed`, `cancelled`), `aspect_ratio`, `source_checksum`, `output_checksum`, `progress`, `worker_id`, `locked_at`, `attempts`, `max_attempts`, `idempotency_key`, `billing_period_month`, sanitized `error_code`/`error_message`, FK links to workspace, brand, product, brief, variation, approval item, source media, and output media.
+- **`export_records`:** Completed MP4 delivery records linking `render_job_id` (unique) and `output_media_id` with `export_format`, `aspect_ratio`, `width`, `height`, `file_size`, `duration_seconds`, `sha256_checksum`, and `billing_period_month`.
+- **`usage_ledger_entries`:** Append-only double-entry export quota ledger (`captioned_export_reserved = +1`, `captioned_export_committed = 0`, `captioned_export_released = -1`) indexed by `(workspace_id, billing_period_month)`.
+
+## 4. Planned Domain Tables (Phase 7)
+
 - **Phase 7 (Billing & Analytics):** `plans`, `subscriptions`, `variation_metric_snapshots`
 
 ---
 
-## 4. Connection Pooling Configuration
+## 5. Connection Pooling Configuration
 
 Configured in `backend/app/core/config.py` and applied in `backend/app/db/session.py`:
 - `pool_pre_ping=True`

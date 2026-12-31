@@ -772,7 +772,9 @@ class VideoRenderingService:
                 workspace_id=job.workspace_id,
                 brand_id=job.brand_id,
                 product_id=job.product_id,
-                original_filename=f"frametest-{job.id.hex[:8]}-{job.aspect_ratio.replace(':', 'x')}.mp4",
+                original_filename=(
+                    f"frametest-{job.id.hex[:8]}-{job.aspect_ratio.replace(':', 'x')}.mp4"
+                ),
                 storage_key=output_key,
                 content_type="video/mp4",
                 file_size=result.file_size,

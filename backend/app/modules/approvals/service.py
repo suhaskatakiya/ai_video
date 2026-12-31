@@ -17,7 +17,6 @@ from app.core.validation import slugify_identifier
 from app.db.base import utc_now
 from app.modules.ai.models import AdVariation, CreativeBrief, VariationValidationStatus
 from app.modules.ai.schemas import CaptionSegment, ValidationIssue
-from app.modules.video_rendering.fingerprint import compute_variation_creative_fingerprint
 from app.modules.approvals.models import (
     ApprovalHistoryEvent,
     ApprovalItem,
@@ -49,6 +48,7 @@ from app.modules.approvals.schemas import (
 from app.modules.billing.service import BillingService
 from app.modules.brands.service import BrandService
 from app.modules.users.models import User
+from app.modules.video_rendering.fingerprint import compute_variation_creative_fingerprint
 from app.modules.workspaces.models import Workspace, WorkspaceRole
 
 # Explicit backend-enforced transition matrix
