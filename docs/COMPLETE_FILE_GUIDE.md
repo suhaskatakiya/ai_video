@@ -122,6 +122,16 @@ This guide explains the responsibility of every directory and important file in 
 - `ANALYTICS_AND_META_CSV_IMPORT.md` *(added in Phase 7)*
 - `PRODUCTION_DEPLOYMENT.md` *(added in Phase 7)*
 - `PRODUCTION_SECURITY_CHECKLIST.md` *(added in Phase 7)*
+- `END_TO_END_TEST_REPORT.md` *(added in Phase 8)*
+- `SECURITY_AUDIT_REPORT.md` *(added in Phase 8)*
+- `PRODUCTION_READINESS_CHECKLIST.md` *(added in Phase 8)*
+- `KNOWN_LIMITATIONS.md` *(added in Phase 8)*
+
+## Phase 8 Additions
+
+- `backend/tests/test_e2e_customer_journey.py` — Complete 17-step customer journey test + delete-integrity guards + security headers + `/api/v1/health/ready`.
+- `backend/app/api/v1/endpoints/health.py` — Added `GET /api/v1/health/ready` distinguishing `reachable`, `configured`, `credentials_missing`, and `unavailable` without exposing secrets.
+- Hardening fixes across `backend/app/main.py`, `backend/app/core/exceptions.py`, `backend/app/modules/{assets,brands,products,ai}/service.py`, and `frontend/next.config.ts`.
 
 ## Phase 7 Additions
 

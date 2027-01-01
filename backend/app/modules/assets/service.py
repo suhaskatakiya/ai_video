@@ -3,11 +3,11 @@
 from pathlib import Path
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.config import Settings
-from app.core.exceptions import AppException, NotFoundError
+from app.core.exceptions import AppException, ConflictError, NotFoundError
 from app.core.storage import ObjectStorageProvider
 from app.core.validation import (
     ALLOWED_IMAGE_CONTENT_TYPES,

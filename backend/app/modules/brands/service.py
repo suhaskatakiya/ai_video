@@ -253,7 +253,8 @@ class BrandService:
         if any([product_count, asset_count, brief_count, render_count, export_count, metric_count]):
             raise ConflictError(
                 "Cannot delete a brand while dependent records exist. "
-                "Historical products, media, briefs, renders, exports, and analytics are protected.",
+                "Historical products, media, briefs, renders, exports, and analytics "
+                "are protected.",
                 details={
                     "product_count": product_count,
                     "asset_count": asset_count,

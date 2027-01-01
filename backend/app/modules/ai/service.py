@@ -6,7 +6,7 @@ from uuid import UUID
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session, joinedload
 
-from app.core.exceptions import AppException, NotFoundError, QuotaExceededError
+from app.core.exceptions import AppException, ConflictError, NotFoundError, QuotaExceededError
 from app.modules.ai.claim_validator import has_grounding_evidence, validate_generation_batch
 from app.modules.ai.models import (
     AdVariation,
