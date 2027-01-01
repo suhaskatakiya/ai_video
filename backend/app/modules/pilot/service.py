@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import NotFoundError
-from app.modules.ai.models import AdVariation, AIGenerationRun, CreativeBrief
+from app.modules.ai.models import AdVariation, AIGenerationRun, CreativeBrief, GenerationRunStatus
 from app.modules.approvals.models import ApprovalHistoryEvent, ApprovalItem, ApprovalState
 from app.modules.assets.models import MediaAsset, MediaType, UploadStatus
 from app.modules.brands.models import Brand
@@ -223,7 +223,7 @@ class PilotService:
         first_gen = db.execute(
             select(func.min(AIGenerationRun.created_at)).where(
                 AIGenerationRun.workspace_id == wid,
-                AIGenerationRun.status == "succeeded",
+                AIGenerationRun.status == GenerationRunStatus.COMPLETED.value,
             )
         ).scalar_one_or_none()
         first_approval = db.execute(

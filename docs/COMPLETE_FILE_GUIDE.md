@@ -126,6 +126,18 @@ This guide explains the responsibility of every directory and important file in 
 - `SECURITY_AUDIT_REPORT.md` *(added in Phase 8)*
 - `PRODUCTION_READINESS_CHECKLIST.md` *(added in Phase 8)*
 - `KNOWN_LIMITATIONS.md` *(added in Phase 8)*
+- `PILOT_LAUNCH_CHECKLIST.md` *(added in Phase 9)*
+- `CUSTOMER_ONBOARDING.md` *(added in Phase 9)*
+- `REAL_WORLD_TESTING_GUIDE.md` *(added in Phase 9)*
+- `EXTERNAL_INTEGRATION_VERIFICATION.md` *(added in Phase 9)*
+
+## Phase 9 Additions
+
+- `backend/alembic/versions/20270101_0007_phase9_pilot_feedback.py` — Adds `export_records.first_downloaded_at` and `pilot_feedback` table.
+- `backend/app/modules/pilot/{models,schemas,service,router}.py` — Real DB-backed 9-step onboarding checklist, 7 activation/retention metrics, and privacy-conscious workspace feedback API.
+- `backend/tests/test_pilot_integration.py` — PostgreSQL tests for onboarding progression, `first_downloaded_at`, pilot metrics, feedback validation, and cross-workspace IDOR protection.
+- `frontend/src/lib/pilot.ts`, `frontend/src/components/pilot/{OnboardingChecklist,PilotFeedbackCard}.tsx`, updated `dashboard/page.tsx` and `navigation.ts`.
+- `video-engine/src/components/{OpeningHookLayer,CaptionOverlayLayer,CtaOverlayLayer}.tsx` — Responsive font scaling for long copy, safe word wrapping, and vertical Caption/CTA separation.
 
 ## Phase 8 Additions
 

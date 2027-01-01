@@ -48,6 +48,7 @@ def test_alembic_upgrade_downgrade_upgrade_cycle() -> None:
         "stripe_webhook_events",
         "analytics_imports",
         "variation_metric_snapshots",
+        "pilot_feedback",
     }.issubset(tables)
 
     # Verify key unique constraints / indexes exist on PostgreSQL

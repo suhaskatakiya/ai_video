@@ -7,6 +7,8 @@ import { ArrowRight, CheckSquare, Film, FolderKanban, Package, ShieldCheck } fro
 import { useAuth } from "@/components/auth/AuthProvider";
 import { ApiStatusBadge } from "@/components/layout/ApiStatusBadge";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { OnboardingChecklist } from "@/components/pilot/OnboardingChecklist";
+import { PilotFeedbackCard } from "@/components/pilot/PilotFeedbackCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,6 +23,12 @@ import {
 } from "@/components/ui/table";
 import { aiApi, type BriefQuotaResponse } from "@/lib/ai";
 import { type BackendHealthPayload } from "@/lib/api";
+import {
+  formatDurationCompact,
+  pilotApi,
+  type OnboardingProgressResponse,
+  type PilotMetricsResponse,
+} from "@/lib/pilot";
 import {
   exportsApi,
   rendersApi,
@@ -67,6 +75,8 @@ export default function DashboardPage() {
   const [exportStats, setExportStats] = useState<ExportStatsResponse | null>(null);
   const [briefQuota, setBriefQuota] = useState<BriefQuotaResponse | null>(null);
   const [recentRenders, setRecentRenders] = useState<RenderJobRecord[]>([]);
+  const [onboarding, setOnboarding] = useState<OnboardingProgressResponse | null>(null);
+  const [pilotMetrics, setPilotMetrics] = useState<PilotMetricsResponse | null>(null);
 
   const handleStatusLoaded = useCallback((payload: BackendHealthPayload | null) => {
     setHealth(payload);
@@ -79,11 +89,15 @@ export default function DashboardPage() {
       exportsApi.stats(activeWorkspace.id).catch(() => null),
       aiApi.quota(activeWorkspace.id).catch(() => null),
       rendersApi.list(activeWorkspace.id).catch(() => []),
-    ]).then(([stats, bQuota, renders]) => {
+      pilotApi.onboarding(activeWorkspace.id).catch(() => null),
+      pilotApi.metrics(activeWorkspace.id).catch(() => null),
+    ]).then(([stats, bQuota, renders, onb, pMetrics]) => {
       if (cancelled) return;
       setExportStats(stats);
       setBriefQuota(bQuota);
       setRecentRenders(renders.slice(0, 5));
+      setOnboarding(onb);
+      setPilotMetrics(pMetrics);
     });
     return () => {
       cancelled = true;
@@ -105,6 +119,9 @@ export default function DashboardPage() {
           </Button>
         }
       />
+
+      {/* Real-Backend Founder Onboarding Guide */}
+      {onboarding ? <OnboardingChecklist data={onboarding} /> : null}
 
       {/* Live Stats Cards */}
       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
@@ -362,6 +379,54 @@ export default function DashboardPage() {
           );
         })}
       </div>
+
+      {/* Real Pilot Activation Metrics */}
+      {pilotMetrics ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Workspace Activation Milestones</CardTitle>
+            <CardDescription>
+              Computed directly from real PostgreSQL timestamps — no fabricated benchmarks.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                Time to 1st Generation
+              </p>
+              <p className="mt-1 font-mono text-xl font-semibold text-foreground">
+                {formatDurationCompact(pilotMetrics.time_to_first_generation_seconds)}
+              </p>
+            </div>
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                Time to 1st Approval
+              </p>
+              <p className="mt-1 font-mono text-xl font-semibold text-foreground">
+                {formatDurationCompact(pilotMetrics.time_to_first_approval_seconds)}
+              </p>
+            </div>
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                Time to 1st Export
+              </p>
+              <p className="mt-1 font-mono text-xl font-semibold text-foreground">
+                {formatDurationCompact(pilotMetrics.time_to_first_export_seconds)}
+              </p>
+            </div>
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                Active Days (30d)
+              </p>
+              <p className="mt-1 font-mono text-xl font-semibold text-foreground">
+                {pilotMetrics.distinct_active_days_30d}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {activeWorkspace ? <PilotFeedbackCard workspaceId={activeWorkspace.id} /> : null}
 
       <div className="flex items-start gap-3 rounded-2xl border border-border bg-secondary/40 p-5">
         <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-signal" />

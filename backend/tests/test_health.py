@@ -19,7 +19,7 @@ def test_health_endpoint_reports_real_postgres(client: TestClient) -> None:
     assert "X-Process-Time-Ms" in response.headers
     body = response.json()
     assert body["status"] == "ok"
-    assert body["phase"].startswith("Phase 8")
+    assert body["phase"].startswith("Phase 9")
     assert body["integrations"]["database"] == "connected"
     assert body["integrations"]["auth_jwt"] == "configured"
     assert body["integrations"]["video_engine"] == "ready"

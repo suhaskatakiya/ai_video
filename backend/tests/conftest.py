@@ -147,7 +147,7 @@ def db_session() -> Generator[Session, None, None]:
         with engine.begin() as conn:
             conn.execute(
                 text(
-                    "TRUNCATE TABLE variation_metric_snapshots, analytics_imports, "
+                    "TRUNCATE TABLE pilot_feedback, variation_metric_snapshots, analytics_imports, "
                     "stripe_webhook_events, subscriptions, billing_customers, "
                     "usage_ledger_entries, export_records, render_jobs, "
                     "approval_history_events, review_comments, approval_items, "
