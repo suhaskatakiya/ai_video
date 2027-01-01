@@ -14,6 +14,7 @@ from app.modules.auth.models import RefreshToken
 from app.modules.billing.models import BillingCustomer, StripeWebhookEvent, Subscription
 from app.modules.brands.models import Brand
 from app.modules.exports.models import ExportRecord, UsageLedgerEntry
+from app.modules.pilot.models import PilotFeedback
 from app.modules.products.models import Product
 from app.modules.users.models import User
 from app.modules.video_rendering.models import RenderJob
@@ -43,4 +44,5 @@ __all__ = [
     "StripeWebhookEvent",
     "AnalyticsImport",
     "VariationMetricSnapshot",
+    "PilotFeedback",
 ]

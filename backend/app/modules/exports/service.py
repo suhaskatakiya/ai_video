@@ -169,6 +169,12 @@ class ExportService:
             object_key=record.output_media.storage_key,
             expires_in_seconds=settings.s3_presigned_download_expires_seconds,
         )
+        if record.first_downloaded_at is None:
+            from app.db.base import utc_now
+
+            record.first_downloaded_at = utc_now()
+            db.add(record)
+            db.commit()
         safe_ratio = record.aspect_ratio.replace(":", "x")
         filename = f"frametest-{record.id.hex[:8]}-{safe_ratio}.mp4"
         return ExportDownloadResponse(

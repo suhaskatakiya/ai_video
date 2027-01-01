@@ -24,7 +24,7 @@ export const APP_NAV_ITEMS: NavItem[] = [
   { label: "Video Library", href: "/library", icon: Film },
   { label: "Creative Projects", href: "/projects", icon: FolderKanban },
   { label: "Approvals", href: "/approvals", icon: CheckSquare },
-  { label: "Analytics", href: "/analytics", icon: BarChart3, phase: "Phase 7" },
+  { label: "Analytics", href: "/analytics", icon: BarChart3 },
 ];
 
 export const APP_SECONDARY_NAV_ITEMS: NavItem[] = [

@@ -13,7 +13,8 @@ interface CaptionOverlayLayerProps {
 
 /**
  * Layer C — Synchronized, Safe-Area-Aware Caption Overlay.
- * Clamps caption timings to total video duration and guarantees high contrast.
+ * Reserves vertical separation above the closing CTA pill and scales font size
+ * dynamically for longer captions so copy never overflows the frame.
  */
 export const CaptionOverlayLayer: React.FC<CaptionOverlayLayerProps> = ({
   captions,
@@ -42,11 +43,15 @@ export const CaptionOverlayLayer: React.FC<CaptionOverlayLayerProps> = ({
     extrapolateRight: "clamp",
   });
 
-  const fontSize = aspectRatio === "16:9" ? 40 : aspectRatio === "1:1" ? 38 : 42;
+  const baseFont = aspectRatio === "16:9" ? 38 : aspectRatio === "1:1" ? 36 : 40;
+  const charLen = activeCue.text.length;
+  const fontSize =
+    charLen > 95 ? Math.round(baseFont * 0.72) : charLen > 65 ? Math.round(baseFont * 0.84) : baseFont;
+  // Keeps captions clearly above CTA pill (which sits at ~0.45 * safeAreaBottomPx)
   const bottomOffset =
     aspectRatio === "9:16"
       ? Math.round(preset.safeAreaBottomPx * 1.15)
-      : Math.round(preset.safeAreaBottomPx * 1.25);
+      : Math.max(150, Math.round(preset.safeAreaBottomPx * 1.35));
 
   return (
     <AbsoluteFill
@@ -62,16 +67,18 @@ export const CaptionOverlayLayer: React.FC<CaptionOverlayLayerProps> = ({
       <div
         style={{
           opacity: fadeIn,
-          maxWidth: "90%",
-          backgroundColor: "rgba(17, 18, 20, 0.84)",
+          maxWidth: "88%",
+          backgroundColor: "rgba(17, 18, 20, 0.86)",
           color: "#FFFFFF",
           borderRadius: 14,
           padding: "14px 26px",
           fontFamily: brandStyle.fontFamily,
           fontSize,
           fontWeight: activeCue.emphasize ? 700 : 600,
-          lineHeight: 1.25,
+          lineHeight: 1.26,
           textAlign: "center",
+          overflowWrap: "break-word",
+          wordBreak: "break-word",
           boxShadow: "0 10px 28px rgba(0, 0, 0, 0.35)",
           border: "1px solid rgba(255, 255, 255, 0.14)",
         }}

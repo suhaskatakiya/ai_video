@@ -11,6 +11,7 @@ from app.modules.auth.router import router as auth_router
 from app.modules.billing.router import router as billing_router
 from app.modules.brands.router import router as brands_router
 from app.modules.exports.router import router as exports_router
+from app.modules.pilot.router import router as pilot_router
 from app.modules.products.router import router as products_router
 from app.modules.users.router import router as users_router
 from app.modules.video_rendering.router import renders_router
@@ -33,3 +34,4 @@ api_v1_router.include_router(approvals_router)
 api_v1_router.include_router(exports_router)
 api_v1_router.include_router(analytics_router)
 api_v1_router.include_router(billing_router)
+api_v1_router.include_router(pilot_router)

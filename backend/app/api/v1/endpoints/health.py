@@ -46,7 +46,7 @@ async def health_check() -> HealthResponse:
         service=settings.app_name,
         version=settings.app_version,
         environment=settings.app_env,
-        phase="Phase 8 — End-to-End QA, Security Hardening & Launch Readiness",
+        phase="Phase 9 — Real-World Pilot Readiness & Product Optimization",
         timestamp=datetime.now(UTC).isoformat(),
         database_detail=db_detail,
         integrations=settings.integration_status(database_status=db_status),

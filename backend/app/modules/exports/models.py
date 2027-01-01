@@ -113,6 +113,9 @@ class ExportRecord(UUIDPrimaryKeyMixin, Base):
     duration_seconds: Mapped[float] = mapped_column(Float, nullable=False)
     sha256_checksum: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
     billing_period_month: Mapped[str] = mapped_column(String(7), index=True, nullable=False)
+    first_downloaded_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, index=True, nullable=False
     )

@@ -12,7 +12,8 @@ interface CtaOverlayLayerProps {
 
 /**
  * Layer D — Approved Closing Call-to-Action Overlay.
- * Displays strictly the approved CTA label styled with the brand's colors.
+ * Displays strictly the approved CTA label styled with brand colors, wrapped
+ * inside safe margins and positioned distinctly below caption bands.
  */
 export const CtaOverlayLayer: React.FC<CtaOverlayLayerProps> = ({
   spec,
@@ -30,9 +31,12 @@ export const CtaOverlayLayer: React.FC<CtaOverlayLayerProps> = ({
   });
 
   const accentColor = spec.accentHex || brandStyle.secondaryColor;
-  const fontSize = aspectRatio === "16:9" ? 42 : 44;
+  const baseFont = aspectRatio === "16:9" ? 40 : aspectRatio === "1:1" ? 38 : 42;
+  const fontSize = spec.label.length > 32 ? Math.round(baseFont * 0.78) : baseFont;
   const bottomOffset =
-    spec.position === "bottom" ? Math.round(preset.safeAreaBottomPx * 0.55) : undefined;
+    spec.position === "bottom"
+      ? Math.max(40, Math.round(preset.safeAreaBottomPx * 0.45))
+      : undefined;
 
   return (
     <AbsoluteFill
@@ -49,15 +53,19 @@ export const CtaOverlayLayer: React.FC<CtaOverlayLayerProps> = ({
         style={{
           opacity: pop,
           transform: `scale(${interpolate(pop, [0, 1], [0.92, 1])})`,
+          maxWidth: "88%",
           backgroundColor: accentColor,
           color: spec.textHex || "#FFFFFF",
           borderRadius: 999,
-          padding: "20px 44px",
+          padding: "18px 40px",
           fontFamily: brandStyle.fontFamily,
           fontSize,
           fontWeight: 700,
           letterSpacing: "-0.015em",
           textAlign: "center",
+          lineHeight: 1.2,
+          overflowWrap: "break-word",
+          wordBreak: "break-word",
           boxShadow: "0 18px 42px rgba(0, 0, 0, 0.36)",
         }}
       >
@@ -66,13 +74,16 @@ export const CtaOverlayLayer: React.FC<CtaOverlayLayerProps> = ({
       {spec.destinationHint ? (
         <div
           style={{
-            marginTop: 12,
+            marginTop: 10,
             opacity: pop,
+            maxWidth: "88%",
+            textAlign: "center",
             fontFamily: brandStyle.fontFamily,
             fontSize: 22,
             fontWeight: 500,
             color: "#FAF9F6",
             textShadow: "0 2px 8px rgba(0, 0, 0, 0.65)",
+            overflowWrap: "break-word",
           }}
         >
           {spec.destinationHint}
