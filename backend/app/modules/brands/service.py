@@ -120,19 +120,23 @@ class BrandService:
     def create_brand(
         db: Session, *, workspace: Workspace, payload: BrandCreateRequest
     ) -> BrandResponse:
-        limit = get_workspace_brand_limit(workspace)
+        # Lock workspace row so concurrent requests cannot exceed Starter 1-brand cap
+        locked_ws = db.execute(
+            select(Workspace).where(Workspace.id == workspace.id).with_for_update()
+        ).scalar_one()
+        limit = get_workspace_brand_limit(locked_ws)
         if limit is not None:
             current_count = (
                 db.execute(
-                    select(func.count(Brand.id)).where(Brand.workspace_id == workspace.id)
+                    select(func.count(Brand.id)).where(Brand.workspace_id == locked_ws.id)
                 ).scalar_one()
                 or 0
             )
             if current_count >= limit:
                 raise QuotaExceededError(
-                    f"The {workspace.plan} plan permits up to {limit} brand per workspace. "
+                    f"The {locked_ws.plan} plan permits up to {limit} brand per workspace. "
                     "Upgrade to the Agency plan for multiple brands.",
-                    details={"plan": workspace.plan, "brand_limit": limit},
+                    details={"plan": locked_ws.plan, "brand_limit": limit},
                 )
 
         slug = _generate_unique_brand_slug(db, workspace_id=workspace.id, name=payload.name)
@@ -191,30 +195,73 @@ class BrandService:
 
     @staticmethod
     def delete_brand(db: Session, *, workspace: Workspace, brand_id: UUID) -> None:
+        from app.modules.ai.models import CreativeBrief
+        from app.modules.analytics.models import VariationMetricSnapshot
+        from app.modules.exports.models import ExportRecord
+        from app.modules.video_rendering.models import RenderJob
+
         brand = BrandService.get_brand_or_404(db, workspace_id=workspace.id, brand_id=brand_id)
-        product_count = (
+        product_count = int(
             db.execute(
                 select(func.count(Product.id)).where(
-                    Product.workspace_id == workspace.id,
-                    Product.brand_id == brand.id,
+                    Product.workspace_id == workspace.id, Product.brand_id == brand.id
                 )
             ).scalar_one()
             or 0
         )
-        asset_count = (
+        asset_count = int(
             db.execute(
                 select(func.count(MediaAsset.id)).where(
-                    MediaAsset.workspace_id == workspace.id,
-                    MediaAsset.brand_id == brand.id,
+                    MediaAsset.workspace_id == workspace.id, MediaAsset.brand_id == brand.id
                 )
             ).scalar_one()
             or 0
         )
-        if product_count > 0 or asset_count > 0:
+        brief_count = int(
+            db.execute(
+                select(func.count(CreativeBrief.id)).where(
+                    CreativeBrief.workspace_id == workspace.id, CreativeBrief.brand_id == brand.id
+                )
+            ).scalar_one()
+            or 0
+        )
+        render_count = int(
+            db.execute(
+                select(func.count(RenderJob.id)).where(
+                    RenderJob.workspace_id == workspace.id, RenderJob.brand_id == brand.id
+                )
+            ).scalar_one()
+            or 0
+        )
+        export_count = int(
+            db.execute(
+                select(func.count(ExportRecord.id)).where(
+                    ExportRecord.workspace_id == workspace.id, ExportRecord.brand_id == brand.id
+                )
+            ).scalar_one()
+            or 0
+        )
+        metric_count = int(
+            db.execute(
+                select(func.count(VariationMetricSnapshot.id)).where(
+                    VariationMetricSnapshot.workspace_id == workspace.id,
+                    VariationMetricSnapshot.brand_id == brand.id,
+                )
+            ).scalar_one()
+            or 0
+        )
+        if any([product_count, asset_count, brief_count, render_count, export_count, metric_count]):
             raise ConflictError(
-                "Cannot delete a brand while dependent products or media assets exist. "
-                "Delete or remove dependent records first.",
-                details={"product_count": int(product_count), "asset_count": int(asset_count)},
+                "Cannot delete a brand while dependent records exist. "
+                "Historical products, media, briefs, renders, exports, and analytics are protected.",
+                details={
+                    "product_count": product_count,
+                    "asset_count": asset_count,
+                    "brief_count": brief_count,
+                    "render_count": render_count,
+                    "export_count": export_count,
+                    "metric_count": metric_count,
+                },
             )
 
         db.delete(brand)

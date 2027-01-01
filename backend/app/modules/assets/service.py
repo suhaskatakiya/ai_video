@@ -385,7 +385,37 @@ class AssetService:
         asset_id: UUID,
         storage: ObjectStorageProvider,
     ) -> None:
+        from app.modules.exports.models import ExportRecord
+        from app.modules.video_rendering.models import RenderJob
+
         asset = AssetService.get_asset_or_404(db, workspace_id=workspace_id, asset_id=asset_id)
+
+        render_refs = int(
+            db.execute(
+                select(func.count(RenderJob.id)).where(
+                    RenderJob.workspace_id == workspace_id,
+                    (RenderJob.source_media_id == asset.id)
+                    | (RenderJob.output_media_id == asset.id),
+                )
+            ).scalar_one()
+            or 0
+        )
+        export_refs = int(
+            db.execute(
+                select(func.count(ExportRecord.id)).where(
+                    ExportRecord.workspace_id == workspace_id,
+                    (ExportRecord.source_media_id == asset.id)
+                    | (ExportRecord.output_media_id == asset.id),
+                )
+            ).scalar_one()
+            or 0
+        )
+        if render_refs > 0 or export_refs > 0:
+            raise ConflictError(
+                "Cannot delete media referenced by render jobs or completed exports. "
+                "Original demo footage and exported MP4s are preserved for audit integrity.",
+                details={"render_job_count": render_refs, "export_count": export_refs},
+            )
 
         # Safely clear any brand logo reference before deleting.
         referencing_brands = (
@@ -402,9 +432,11 @@ class AssetService:
             brand.logo_asset_id = None
             db.add(brand)
 
-        # Delete remote object if it exists / storage is configured.
-        if storage.is_configured():
-            storage.delete_object(object_key=asset.storage_key)
-
+        object_key = asset.storage_key
         db.delete(asset)
         db.commit()
+
+        # Delete remote object only AFTER DB commit succeeds so failed DB deletes
+        # never destroy live stored media.
+        if storage.is_configured():
+            storage.delete_object(object_key=object_key)

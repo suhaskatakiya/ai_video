@@ -227,7 +227,12 @@ class ProductService:
         product = ProductService.get_product_or_404(
             db, workspace_id=workspace_id, product_id=product_id
         )
-        asset_count = (
+        from app.modules.ai.models import CreativeBrief
+        from app.modules.analytics.models import VariationMetricSnapshot
+        from app.modules.exports.models import ExportRecord
+        from app.modules.video_rendering.models import RenderJob
+
+        asset_count = int(
             db.execute(
                 select(func.count(MediaAsset.id)).where(
                     MediaAsset.workspace_id == workspace_id,
@@ -236,11 +241,53 @@ class ProductService:
             ).scalar_one()
             or 0
         )
-        if asset_count > 0:
+        brief_count = int(
+            db.execute(
+                select(func.count(CreativeBrief.id)).where(
+                    CreativeBrief.workspace_id == workspace_id,
+                    CreativeBrief.product_id == product.id,
+                )
+            ).scalar_one()
+            or 0
+        )
+        render_count = int(
+            db.execute(
+                select(func.count(RenderJob.id)).where(
+                    RenderJob.workspace_id == workspace_id,
+                    RenderJob.product_id == product.id,
+                )
+            ).scalar_one()
+            or 0
+        )
+        export_count = int(
+            db.execute(
+                select(func.count(ExportRecord.id)).where(
+                    ExportRecord.workspace_id == workspace_id,
+                    ExportRecord.product_id == product.id,
+                )
+            ).scalar_one()
+            or 0
+        )
+        metric_count = int(
+            db.execute(
+                select(func.count(VariationMetricSnapshot.id)).where(
+                    VariationMetricSnapshot.workspace_id == workspace_id,
+                    VariationMetricSnapshot.product_id == product.id,
+                )
+            ).scalar_one()
+            or 0
+        )
+        if any([asset_count, brief_count, render_count, export_count, metric_count]):
             raise ConflictError(
-                "Cannot delete a product while linked media assets exist. "
-                "Remove linked assets first.",
-                details={"asset_count": int(asset_count)},
+                "Cannot delete a product while linked media, briefs, renders, exports, "
+                "or analytics records exist.",
+                details={
+                    "asset_count": asset_count,
+                    "brief_count": brief_count,
+                    "render_count": render_count,
+                    "export_count": export_count,
+                    "metric_count": metric_count,
+                },
             )
         db.delete(product)
         db.commit()

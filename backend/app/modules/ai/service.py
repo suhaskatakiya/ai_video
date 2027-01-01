@@ -417,9 +417,75 @@ class CreativeBriefService:
 
     @staticmethod
     def delete_brief(db: Session, *, workspace_id: UUID, brief_id: UUID) -> None:
+        from app.modules.analytics.models import VariationMetricSnapshot
+        from app.modules.approvals.models import ApprovalItem
+        from app.modules.exports.models import ExportRecord
+        from app.modules.video_rendering.models import RenderJob
+
         brief = CreativeBriefService.get_brief_or_404(
             db, workspace_id=workspace_id, brief_id=brief_id
         )
+        var_ids = list(
+            db.execute(
+                select(AdVariation.id).where(
+                    AdVariation.workspace_id == workspace_id,
+                    AdVariation.brief_id == brief.id,
+                )
+            )
+            .scalars()
+            .all()
+        )
+        approval_count = (
+            int(
+                db.execute(
+                    select(func.count(ApprovalItem.id)).where(
+                        ApprovalItem.workspace_id == workspace_id,
+                        ApprovalItem.variation_id.in_(var_ids),
+                    )
+                ).scalar_one()
+                or 0
+            )
+            if var_ids
+            else 0
+        )
+        render_count = int(
+            db.execute(
+                select(func.count(RenderJob.id)).where(
+                    RenderJob.workspace_id == workspace_id,
+                    RenderJob.creative_brief_id == brief.id,
+                )
+            ).scalar_one()
+            or 0
+        )
+        export_count = int(
+            db.execute(
+                select(func.count(ExportRecord.id)).where(
+                    ExportRecord.workspace_id == workspace_id,
+                    ExportRecord.creative_brief_id == brief.id,
+                )
+            ).scalar_one()
+            or 0
+        )
+        metric_count = int(
+            db.execute(
+                select(func.count(VariationMetricSnapshot.id)).where(
+                    VariationMetricSnapshot.workspace_id == workspace_id,
+                    VariationMetricSnapshot.creative_brief_id == brief.id,
+                )
+            ).scalar_one()
+            or 0
+        )
+        if any([approval_count, render_count, export_count, metric_count]):
+            raise ConflictError(
+                "Cannot delete a creative brief that has approval reviews, renders, exports, "
+                "or analytics history attached.",
+                details={
+                    "approval_item_count": approval_count,
+                    "render_count": render_count,
+                    "export_count": export_count,
+                    "metric_count": metric_count,
+                },
+            )
         db.delete(brief)
         db.commit()
 
