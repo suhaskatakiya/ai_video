@@ -29,11 +29,11 @@ Executed via `RemotionRenderRunner` (`video-engine/src/render.ts` + Google Chrom
 
 | Test Case | Source | Output Target | Fit Mode | Audio | Result |
 | --- | --- | --- | --- | --- | --- |
-| `portrait_audio_to_9x16` | `360×640`, 2s, AAC | `1080×1920` (`9:16`) | `cover` | preserved | Pending run update |
-| `portrait_audio_to_16x9_contain` | `360×640`, 2s, AAC | `1920×1080` (`16:9`) | `contain` | preserved | Pending run update |
-| `landscape_audio_to_1x1` | `640×360`, 3s, AAC | `1080×1080` (`1:1`) | `cover` | preserved | Pending run update |
-| `square_silent_to_4x5` | `480×480`, 2s, silent | `1080×1350` (`4:5`) | `cover` | silent | Pending run update |
-| `corrupt_mp4` | Invalid bytes | `1080×1920` | `cover` | none | Pending run update |
+| `portrait_audio_to_9x16` | `360×640`, 2s, AAC | `1080×1920` (`9:16`) | `cover` | `aac` | **PASS** — `2.048s`, `221,541 B`, SHA-256 `b882c1fb…ea4c88` |
+| `portrait_audio_to_16x9_contain` | `360×640`, 2s, AAC | `1920×1080` (`16:9`) | `contain` | `aac` | **PASS** — `2.048s`, `202,673 B`, SHA-256 `86f96254…817a00` |
+| `landscape_audio_to_1x1` | `640×360`, 3s, AAC | `1080×1080` (`1:1`) | `cover` | `aac` | **PASS** — `3.051s`, `264,183 B`, SHA-256 `92ed20f7…9697e7b` |
+| `square_silent_to_4x5` | `480×480`, 2s, silent | `1080×1350` (`4:5`) | `cover` | `aac` | **PASS** — `2.048s`, `209,848 B`, SHA-256 `a6a7e494…c66d10` |
+| `corrupt_mp4` | Invalid bytes | `1080×1920` | `cover` | none | **PASS** — rejected cleanly (`remotion_render_failed`, no MP4 emitted) |
 
 ## 3. External & Infrastructure Verification Scope
 
