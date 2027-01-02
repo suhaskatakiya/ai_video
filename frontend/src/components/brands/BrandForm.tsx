@@ -195,8 +195,8 @@ export function BrandForm({ initial, submitLabel, disabled = false, onSubmit }: 
           disabled={disabled || submitting}
         />
         <p className="text-xs text-muted-foreground">
-          Claims listed here are blocked from being added as approved product claims and will serve
-          as guardrails for Gemini in Phase 4.
+          Claims listed here are blocked from being added as approved product claims and are
+          enforced by our deterministic claim validator during AI generation.
         </p>
       </div>
 

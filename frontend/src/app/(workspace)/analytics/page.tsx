@@ -209,7 +209,7 @@ export default function AnalyticsPage() {
     <div className="animate-fade-up space-y-8">
       <PageHeader
         title="Analytics"
-        badge="Phase 7 Active"
+        badge="Meta CSV"
         description="Compare real Meta Ads Manager results across opening hook variations. Missing metrics are shown as — and never fabricated."
       />
 

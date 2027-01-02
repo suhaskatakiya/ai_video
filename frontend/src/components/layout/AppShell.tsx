@@ -152,6 +152,7 @@ function SidebarContent({ pathname, onNavigate }: { pathname: string; onNavigate
 
 export function AppShell({ children }: AppShellProps) {
   const pathname = usePathname();
+  const { activeWorkspace } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
@@ -198,7 +199,7 @@ export function AppShell({ children }: AppShellProps) {
               <Menu className="h-4 w-4" />
             </Button>
             <span className="hidden font-mono text-xs text-muted-foreground sm:inline">
-              Phase 2 · Authenticated Workspace
+              FrameTest AI Studio · {activeWorkspace?.plan === "agency" ? "Agency" : "Starter"}
             </span>
           </div>
 

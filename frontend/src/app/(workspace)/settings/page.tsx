@@ -184,7 +184,7 @@ export default function SettingsPage() {
     <div className="animate-fade-up space-y-8">
       <PageHeader
         title="Settings"
-        badge="Phase 7 Active"
+        badge="Workspace & Billing"
         description="Manage your active tenant workspace, team roles, Stripe subscription billing, and live monthly plan usage."
       />
 

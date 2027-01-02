@@ -51,7 +51,7 @@ const WORKFLOW_STEPS = [
     icon: Sparkles,
     title: "Create grounded hooks, captions & CTAs",
     description:
-      "Supply verified product facts and prohibited claims. Our Gemini creative pipeline will draft opening hooks, captions, and calls-to-action grounded strictly in what is true.",
+      "Supply verified product facts and prohibited claims. Our Gemini creative pipeline drafts opening hooks, captions, and calls-to-action grounded strictly in what is true.",
   },
   {
     number: "03",
@@ -130,12 +130,12 @@ export default function LandingPage() {
               <div className="mt-9 flex flex-wrap items-center justify-center gap-3.5">
                 <Button size="lg" variant="accent" asChild>
                   <Link href="/register">
-                    Start building your brand workspace
+                    Create your brand workspace
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                 </Button>
                 <Button size="lg" variant="outline" asChild>
-                  <Link href="/dashboard">Explore Phase 1 shell</Link>
+                  <Link href="/login">Log in</Link>
                 </Button>
               </div>
 
@@ -267,8 +267,8 @@ export default function LandingPage() {
                   </div>
                 </div>
                 <p className="mt-4 text-center font-mono text-[11px] text-muted-foreground">
-                  Conceptual illustration of the planned Remotion rendering pipeline (rendering
-                  engine activates in Phase 6).
+                  Powered by our four-layer Remotion + FFmpeg rendering pipeline with
+                  SHA-256 source verification and approval gating.
                 </p>
               </div>
             </div>
@@ -385,7 +385,8 @@ export default function LandingPage() {
                 Focused for one brand today. Ready for agencies tomorrow.
               </h2>
               <p className="mt-4 text-base text-muted-foreground">
-                Pricing amounts and Stripe checkout will be finalized and connected in Phase 7.
+                Starter and Agency entitlements are enforced by the backend and synchronized via
+                Stripe webhooks once live Price IDs are configured.
               </p>
             </div>
 
@@ -420,7 +421,7 @@ export default function LandingPage() {
                   </ul>
                   <div className="mt-8">
                     <Button variant="accent" className="w-full" asChild>
-                      <Link href="/register">Preview workspace setup</Link>
+                      <Link href="/register">Create workspace</Link>
                     </Button>
                   </div>
                 </CardContent>
@@ -480,13 +481,13 @@ export default function LandingPage() {
               <Link href="/register" className="hover:text-foreground">
                 Register
               </Link>
-              <span className="font-mono text-xs">Phase 1 · Architecture</span>
+              <span className="font-mono text-xs">Authenticity-first ad testing</span>
             </div>
           </div>
           <Separator className="my-6" />
           <p className="text-xs text-muted-foreground">
-            FrameTest AI — Project initialization and architecture build. Authentication, media
-            storage, AI copywriting, rendering, and billing activate in subsequent phases.
+            FrameTest AI — Keep your original product demonstration footage untouched while testing
+            grounded opening hooks, synchronized captions, and CTAs.
           </p>
         </div>
       </footer>

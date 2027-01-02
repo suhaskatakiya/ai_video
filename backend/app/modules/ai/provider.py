@@ -206,12 +206,22 @@ class GeminiCreativeAdapter(CreativeAIProvider):
                     ) from exc
 
                 usage = response_json.get("usageMetadata")
+                usage_dict = usage if isinstance(usage, dict) else None
+                logger.info(
+                    "Gemini generation completed (model=%s, prompt_version=%s, latency_ms=%d, "
+                    "prompt_tokens=%s, output_tokens=%s)",
+                    self._settings.gemini_model,
+                    PROMPT_VERSION,
+                    latency_ms,
+                    usage_dict.get("promptTokenCount") if usage_dict else None,
+                    usage_dict.get("candidatesTokenCount") if usage_dict else None,
+                )
                 return ProviderGenerationResult(
                     payload=validated,
                     provider="gemini",
                     model=self._settings.gemini_model,
                     prompt_version=PROMPT_VERSION,
-                    token_usage=usage if isinstance(usage, dict) else None,
+                    token_usage=usage_dict,
                     latency_ms=latency_ms,
                     raw_output=raw_payload,
                 )

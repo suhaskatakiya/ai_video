@@ -169,10 +169,12 @@ export default function VideoLibraryPage() {
       setUploadProgress(0);
       await loadData();
     } catch (err) {
-      setUploadError(
+      const reason =
         err instanceof Error
           ? err.message
-          : "Upload failed. Ensure S3-compatible storage credentials are configured."
+          : "Upload failed. Ensure S3-compatible storage credentials are configured.";
+      setUploadError(
+        `${reason} Your existing media was not modified, and you can safely retry this upload.`
       );
     } finally {
       setUploading(false);
@@ -196,10 +198,16 @@ export default function VideoLibraryPage() {
     setError(null);
     try {
       await rendersApi.retry(activeWorkspace.id, jobId);
-      setNotice("Render job re-queued for retry.");
+      setNotice(
+        "Render job re-queued for retry. No duplicate export or extra quota charge was created."
+      );
       await loadData();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not retry render job.");
+      setError(
+        err instanceof ApiError
+          ? `${err.message} Your previous job record and export history are preserved.`
+          : "Could not retry render job. Your previous job record is preserved; try again shortly."
+      );
     }
   }
 
