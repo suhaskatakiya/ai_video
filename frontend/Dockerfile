@@ -19,7 +19,7 @@ ENV NEXT_PUBLIC_APP_NAME=$NEXT_PUBLIC_APP_NAME \
     NEXT_PUBLIC_API_V1_PREFIX=$NEXT_PUBLIC_API_V1_PREFIX \
     NEXT_TELEMETRY_DISABLED=1
 
-RUN pnpm run build
+RUN mkdir -p /app/public && pnpm run build
 
 FROM node:20-alpine AS runner
 WORKDIR /app

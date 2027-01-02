@@ -63,10 +63,11 @@ class Settings(BaseSettings):
     csrf_cookie_name: str = "ft_csrf_token"
     csrf_header_name: str = "X-CSRF-Token"
 
-    # Rate Limiting (Phase 2)
+    # Rate Limiting (Phase 2; optional Redis backend in Phase 10 for multi-replica APIs)
     rate_limit_enabled: bool = True
     auth_rate_limit_attempts: int = Field(default=10, ge=1, le=500)
     auth_rate_limit_window_seconds: int = Field(default=60, ge=1, le=3600)
+    redis_url: str = ""
 
     # Google Gemini AI (Phase 4)
     gemini_api_key: str = ""
