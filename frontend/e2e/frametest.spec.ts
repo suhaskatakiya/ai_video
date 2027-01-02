@@ -62,9 +62,10 @@ test.describe("FrameTest AI End-to-End Browser QA", () => {
     // 1. Register new founder account
     await page.goto("/register");
     await page.getByLabel(/full name/i).fill("E2E Homeware Founder");
-    await page.getByLabel(/email/i).fill(email);
+    await page.getByLabel(/brand \/ workspace name/i).fill("Kestrel Studio WS");
+    await page.getByLabel(/work email/i).fill(email);
     await page.getByLabel(/^password/i).fill(PASSWORD);
-    await page.getByRole("button", { name: /create account/i }).click();
+    await page.getByRole("button", { name: /^create workspace$/i }).click();
 
     await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 });
     await expect(page.getByText(/Launch Checklist/i)).toBeVisible();
